@@ -109,8 +109,8 @@ let loading = null;
 function loadScript(src) {
   return new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("Could not load " + src)); document.head.append(s); });
 }
-async function fetchBytes(url, onProgress, guess, meta) {
-  const res = await fetch(url);
+async function fetchBytes(url, onProgress, guess, meta, fresh = false) {
+  const res = await fetch(url, fresh ? { cache: "reload" } : undefined);          // "reload" also tells the service worker not to answer from its stored copy
   if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
   if (meta) meta.version = versionOf(res);
   if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
@@ -121,13 +121,14 @@ async function fetchBytes(url, onProgress, guess, meta) {
 }
 
 /** Loads the official database once (shared by every picker). onProgress(bytesSoFar, approxTotal). Rejects when offline; the caller keeps working without it. */
-export function loadOfficial(onProgress) {
+export function loadOfficial(onProgress, { fresh = false } = {}) {
+  if (fresh) loading = null;                                  // a newer file was asked for: do not hand out the copy already in memory
   if (!loading) {
     loading = (async () => {
       if (!window.initSqlJs) await loadScript("../vendor/sql-wasm.js");
       const SQL = await window.initSqlJs({ locateFile: (f) => "../vendor/" + f });
       const meta = {};
-      const bytes = await fetchBytes("../avancestry.sqlite", (g, t) => loading && listeners.forEach((l) => l(g, t)), 11300000, meta);
+      const bytes = await fetchBytes("../avancestry.sqlite", (g, t) => loading && listeners.forEach((l) => l(g, t)), 11300000, meta, fresh);
       await new Promise((r) => setTimeout(r, 0));
       const db = new OfficialDb(SQL, bytes); db.version = meta.version || null;
       if (readyHook) { try { await readyHook(db); } catch (_) { /* a failed refresh must never stop the database from loading */ } }

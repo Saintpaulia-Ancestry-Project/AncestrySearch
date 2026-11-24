@@ -70,7 +70,7 @@ async function officialNotices(app, mount, crosses) {
     const btn = h("button", { onclick: async () => {
       btn.disabled = true; status.textContent = " Downloading the official database\u2026";
       try {
-        const db = await loadOfficial((got, total) => { status.textContent = ` Downloading the official database\u2026 ${Math.round((got / total) * 100) || 0}%`; });
+        const db = await loadOfficial((got, total) => { status.textContent = ` Downloading the official database\u2026 ${Math.round((got / total) * 100) || 0}%`; }, { fresh: true });
         app.dirty(); app.toast("Saved parents are up to date."); app.rerender(true);
       } catch (ex) { btn.disabled = false; status.textContent = " Could not download it now (offline?). Try again later."; }
     } }, "Update saved parents");

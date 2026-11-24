@@ -1,6 +1,9 @@
 // Saintpaulia Hybridizer: start-up, hash routing, toast. The records live in IndexedDB (database "hybridizer"); nothing is sent anywhere.
 import { onOfficialLoaded } from "./official.js";
 import { refreshSnapshots } from "./snapshots.js";
+import { registerServiceWorker, captureInstallPrompt, restoreOfflineMarker } from "./offline.js";
+
+captureInstallPrompt();                      // the browser offers installing only once, possibly before the first screen is drawn
 import { Repo } from "../core/repo.js";
 import { IdbAdapter } from "../core/adapters/idb.js";
 import { requestPersistence } from "../core/persistence.js";
@@ -81,6 +84,8 @@ async function boot() {
     try { await app.repo.purgeExpired(); } catch (e) { console.error("purge failed", e); }
     window.addEventListener("hashchange", () => route());
     await route();
+    registerServiceWorker();                  // after the first screen: the app never waits for it
+    if ((await app.repo.getSettings()).ancestry_level === "data") restoreOfflineMarker().catch(() => {});
     requestPersistence().then(async (p) => { app.persistence = p; try { await app.repo.setSetting("persistence", p); } catch (_) {} if (!p.persisted && /^#\/?(settings|)$/.test(location.hash)) route(true); });
   } catch (e) {
     clear(main).append(h("div", { class: "warn" }, h("p", {}, h("b", {}, "The app could not open its storage. "), (e && e.message) || String(e)),

@@ -40,6 +40,10 @@ jobs:
           pip install "openpyxl>=3.1"
           python scripts/export_ancestry_xlsx.py
 
+      # The list of files the Hybridizer's service worker stores for offline use (the committed copy is checked by a test, this keeps the published one right).
+      - name: List the Hybridizer's offline files
+        run: python scripts/make_precache.py
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v4
