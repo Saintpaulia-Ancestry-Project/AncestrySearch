@@ -1,6 +1,7 @@
 import { h, showDate } from "../dom.js";
 import { STATUSES, STATUS_LABEL, statusChip, crossTitle, photoImg, field, formValues, msgOf, openPhoto } from "./common.js";
 import { preparePhoto } from "../photos.js";
+import { lineageSection } from "./lineage.js";
 
 export async function seedlingPage(app, parts) {
   const { repo } = app;
@@ -59,6 +60,8 @@ export async function seedlingPage(app, parts) {
     try { await repo.create("traits", { seedling_id: s.id, ...formValues(tForm) }); app.dirty(); app.rerender(true); } catch (ex) { tErr.textContent = msgOf(ex); }
   } }, h("input", { type: "text", name: "trait", placeholder: "Trait (for example bloom size)", "aria-label": "Trait", required: true, class: "mid" }), h("input", { type: "text", name: "value", placeholder: "Value", "aria-label": "Value", class: "mid" }), h("button", {}, "Add trait"));
   root.append(tForm, tErr);
+
+  root.append(lineageSection(app, { type: "seedling", id: s.id }));
 
   root.append(h("h2", {}, "Delete"), h("button", { class: "danger", onclick: async () => {
     if (!confirm("Move this seedling and its photos to the Trash? You can bring them back from the Trash.")) return;

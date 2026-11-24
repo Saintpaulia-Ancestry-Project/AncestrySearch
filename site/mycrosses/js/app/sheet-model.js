@@ -8,6 +8,7 @@ export const STATUS_NAMES = { growing: "Growing", flowering: "Flowering", culled
 /** kind: how the cell is shown and edited. field: the seedling field it edits (none = read only). */
 export const COLUMNS = [
   { id: "label", title: "No.", kind: "text", field: "label", width: 96, required: true },
+  { id: "generation", title: "Gen.", kind: "text", width: 70, familyOnly: true },        // only in Family mode: 0 = the chosen seedling, 1 = its children, ...
   { id: "cross", title: "Cross", kind: "cross", width: 120 },
   { id: "seed_parent", title: "Seed parent", kind: "parent", width: 210, cross: true, nameField: "seed_parent_name", refField: "seed_parent_ref" },
   { id: "pollen_parent", title: "Pollen parent", kind: "parent", width: 210, cross: true, nameField: "pollen_parent_name", refField: "pollen_parent_ref" },
@@ -19,7 +20,7 @@ export const COLUMNS = [
   { id: "promoted_name", title: "Name", kind: "text", field: "promoted_name", width: 190 },
   { id: "notes", title: "Notes", kind: "text", field: "notes", width: 280, long: true },
 ];
-export const COLUMN_IDS = COLUMNS.map((c) => c.id);
+export const COLUMN_IDS = COLUMNS.filter((c) => !c.familyOnly).map((c) => c.id);
 export const colById = (id) => COLUMNS.find((c) => c.id === id);
 /** A column is editable when it edits a seedling field, or (parents) a field of the seedling's cross: every seedling of that cross shows the change. */
 export const isEditable = (col) => !!(col && (col.field || col.cross));
@@ -50,6 +51,7 @@ export function cellText(row, colId) {
   switch (colId) {
     case "cross": return crossLabel(row.cross);
     case "seed_parent": case "pollen_parent": return row.cross[colById(colId).nameField] || "";
+    case "generation": return row.gen == null ? "" : String(row.gen);
     case "photo": return row.photos.length ? String(row.photos.length) : "";
     case "traits": return traitsText(row);
     case "status": return STATUS_NAMES[r.status] || r.status || "";
@@ -74,7 +76,7 @@ export function sortRows(rows, { sort = "", dir = "asc" } = {}) {
   const out = [...rows];
   if (!sort || !colById(sort)) return out.sort(base);
   const sign = dir === "desc" ? -1 : 1;
-  const key = (row) => (sort === "photo" ? row.photos.length : sort === "status" ? STATUSES.indexOf(row.rec.status) : cellText(row, sort));
+  const key = (row) => (sort === "generation" ? (row.gen ?? 0) : sort === "photo" ? row.photos.length : sort === "status" ? STATUSES.indexOf(row.rec.status) : cellText(row, sort));
   return out.sort((a, b) => {
     const x = key(a), y = key(b);
     if (typeof x === "number") return (x - y) * sign || base(a, b);

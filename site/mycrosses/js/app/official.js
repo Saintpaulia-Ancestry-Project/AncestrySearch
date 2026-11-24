@@ -52,6 +52,28 @@ export class OfficialDb {
     return null;
   }
 
+  /**
+   * The ancestors of one cultivar, up to maxDepth generations (the same query as the main site's lineage graph, queries.sql 2). Follows id_redirects.
+   * Returns { id, edges: [{ child_id, parent_id, role, certainty, depth }], names: { id: { name, kind } } }, or null when the id is unknown.
+   * Only the main file is searched: the old-names file holds no parentage.
+   */
+  lineage(id, maxDepth = 4) {
+    const rec = this.get(id); if (!rec) return null;
+    const edges = this._all(this.main,
+      `WITH RECURSIVE anc(child_id, parent_id, role, certainty, depth) AS (
+         SELECT child_id, parent_id, role, certainty, 1 FROM edges WHERE child_id = :id
+         UNION
+         SELECT e.child_id, e.parent_id, e.role, e.certainty, anc.depth + 1 FROM edges e JOIN anc ON e.child_id = anc.parent_id WHERE anc.depth < :d)
+       SELECT child_id, parent_id, role, certainty, MIN(depth) AS depth FROM anc GROUP BY child_id, parent_id, role ORDER BY depth, child_id, parent_id`,
+      { ":id": rec.id, ":d": Math.max(1, Math.min(12, maxDepth | 0)) });
+    const ids = [...new Set([rec.id, ...edges.flatMap((e) => [e.child_id, e.parent_id])])], names = {};
+    for (let i = 0; i < ids.length; i += 500) {
+      const part = ids.slice(i, i + 500);
+      for (const r of this._all(this.main, `SELECT id, name, kind FROM cultivars WHERE id IN (${part.map(() => "?").join(",")})`, part)) names[r.id] = { name: r.name, kind: r.kind };
+    }
+    return { id: rec.id, edges, names };
+  }
+
   close() { this.main.close(); if (this.old) this.old.close(); }
 }
 

@@ -1,0 +1,64 @@
+import { spawn } from "node:child_process"; import { mkdtempSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+const port = "9393", base = "http://127.0.0.1:8765/mycrosses/index.html?db=family";
+const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; const dir = mkdtempSync(join(tmpdir(), "edge-f-"));
+const proc = spawn(edge, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--remote-allow-origins=*", "--window-size=1200,900", "about:blank"], { stdio: "ignore" });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+for (let i = 0; i < 50; i++) { try { await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); break; } catch { await sleep(200); } }
+const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
+const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
+let id = 0; const w = new Map(); const problems = [];
+ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id && w.has(d.id)) { w.get(d.id)(d); w.delete(d.id); }
+  if (d.method === "Log.entryAdded" && d.params.entry.level === "error") problems.push("LOG " + d.params.entry.text + " " + (d.params.entry.url || ""));
+  if (d.method === "Runtime.exceptionThrown") problems.push("EXC " + JSON.stringify(d.params.exceptionDetails).slice(0, 400));
+  if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") problems.push("console.error " + d.params.args.map((a) => a.value || a.description).join(" ").slice(0, 300)); };
+const send = (method, params = {}) => new Promise((r) => { const i = ++id; w.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+const ev = async (e) => { const r = (await send("Runtime.evaluate", { expression: e, returnByValue: true, awaitPromise: true })).result; if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result?.value; };
+const shot = async (name) => { const r = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.argv[2], name + ".png"), Buffer.from(r.result.data, "base64")); };
+await send("Browser.setDownloadBehavior", { behavior: "deny" });   // tests must never write into the real Downloads folder
+await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable"); await send("Network.enable"); await send("Network.setCacheDisabled", { cacheDisabled: true });
+let fails = 0; const check = (name, ok, extra = "") => { console.log((ok ? "PASS " : "FAIL ") + name + (ok ? "" : " " + extra)); if (!ok) fails++; };
+const until = async (expr, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(expr)) return true; } catch {} await sleep(150); } return false; };
+const go = async (hash) => { await ev(`location.hash = ${JSON.stringify(hash)}`); await sleep(600); };
+const btn = (txt) => ev(`(()=>{const b=[...document.querySelectorAll('.lineage button')].find(x=>x.textContent.trim()===${JSON.stringify(txt)}); if(!b) return false; b.click(); return true})()`);
+const lin = () => ev("document.querySelector('.lineage')?.innerText || ''");
+const setSel = (label, v) => ev(`(()=>{const s=document.querySelector('.lineage select[aria-label=${JSON.stringify(label)}]'); s.value=${JSON.stringify(String(v))}; s.dispatchEvent(new Event('change',{bubbles:true})); return true})()`);
+
+await send("Page.navigate", { url: base });
+await send("Page.navigate", { url: base });
+await until("document.querySelector('h1')?.textContent==='Home'");
+const ids = await ev(`(async()=>{const r=window.__hyb.repo;
+  const f1=await r.create('crosses',{code:'F-1',hybridizer:'me',seed_parent_name:'Typed A',pollen_parent_name:'Typed B'});
+  const founder=await r.create('seedlings',{cross_id:f1.id,label:'1',status:'keeping',promoted_name:'Founder'}); const sib=await r.create('seedlings',{cross_id:f1.id,label:'2'}); await r.create('seedlings',{cross_id:f1.id,label:'3'});
+  const f2=await r.create('crosses',{code:'F-2',hybridizer:'me',seed_parent_name:'Founder',seed_parent_ref:founder.id,pollen_parent_name:'Typed C'});
+  const g1=[]; for(const l of ['1','2','3','4']) g1.push(await r.create('seedlings',{cross_id:f2.id,label:l,status:l==='2'?'flowering':'growing'}));
+  const f3=await r.create('crosses',{code:'F-3',hybridizer:'me',seed_parent_name:'Typed D',pollen_parent_name:'F-2 #2',pollen_parent_ref:g1[1].id});
+  await r.create('seedlings',{cross_id:f3.id,label:'1'}); await r.create('seedlings',{cross_id:f3.id,label:'2'});
+  const u=await r.create('crosses',{code:'U-1',hybridizer:'me',seed_parent_name:'Typed E'}); await r.create('seedlings',{cross_id:u.id,label:'1'}); await r.create('seedlings',{cross_id:u.id,label:'2'});
+  return {founder:founder.id, sib:sib.id}})()`);
+const cellsOf = (hdr) => ev(`(()=>{const hs=[...document.querySelectorAll('.hcell')].map(c=>c.textContent.trim().replace(/[▲▼]/g,'').trim()); const i=hs.indexOf(${JSON.stringify(hdr)}); if(i<0) return null; return [...document.querySelectorAll('.srow[aria-rowindex]:not(.shead):not(.sgroup)')].map(r=>r.querySelectorAll('.cell')[i].textContent.trim())})()`);
+const countText = () => ev("document.querySelector('.sheet-tools .muted').textContent");
+
+await ev("localStorage.setItem('hybridizer-lineage-view','outline')");
+await go("#/seedling/" + ids.founder); await until("!!document.querySelector('.lineage')");
+check("a seedling that was used as a parent offers its family in the Spreadsheet", await until("document.querySelector('.lineage a.btn')?.hidden===false && document.querySelector('.lineage a.btn').textContent.includes('family')"), await lin());
+await go("#/seedling/" + ids.sib); await until("!!document.querySelector('.lineage')"); await sleep(600);
+check("a seedling without descendants does not", (await ev("document.querySelector('.lineage a.btn')?.hidden")) === true);
+await go("#/seedling/" + ids.founder); await until("document.querySelector('.lineage a.btn')?.hidden===false");
+await ev("document.querySelector('.lineage a.btn').click()"); await sleep(900);
+check("the link opens the Spreadsheet in Family mode", (await ev("location.hash")).includes("#/sheet?family=" + ids.founder), await ev("location.hash"));
+await until("document.querySelectorAll('.srow[aria-rowindex]:not(.shead):not(.sgroup)').length>0");
+check("a banner names the family and says how many seedlings and generations", (await ev("document.querySelector('.familybar')?.textContent || ''")).includes("Family of Founder") && (await ev("document.querySelector('.familybar').textContent")).includes("7 seedlings in 3 generations"), await ev("document.querySelector('.familybar')?.textContent"));
+check("only the family is listed (7 of 7): the founder, the 4 seedlings of F-2 and the 2 of F-3; not the sibling or the other cross", (await countText()) === "7 of 7 seedlings", await countText());
+const gens = await cellsOf("Gen.");
+check("a Gen. column shows 0 for the founder, 1 for its children, 2 for theirs, in that order", JSON.stringify(gens) === JSON.stringify(["0", "1", "1", "1", "1", "2", "2"]), JSON.stringify(gens));
+check("the Gen. column is not offered in the column chooser", !(await ev("document.querySelector('.colpick').innerText")).includes("Gen."));
+await ev("document.querySelector('.hcell a[title=\"Sort by Gen.\"]').click()"); await sleep(700);
+check("sorting by Gen. keeps the family and the family link in the address", (await ev("location.hash")).includes("family=") && (await ev("location.hash")).includes("sort=generation") && (await countText()) === "7 of 7 seedlings", await ev("location.hash"));
+await shot("40-family-sheet");
+await ev("document.querySelector('.familybar a[href*=\"#/sheet\"]').click()"); await sleep(800);
+check("Show all seedlings leaves Family mode: every seedling, no Gen. column, no banner", (await countText()) === "11 of 11 seedlings" && (await cellsOf("Gen.")) === null && (await ev("!!document.querySelector('.familybar')")) === false, await countText());
+await go("#/sheet?family=00000000-0000-4000-8000-000000000000"); await sleep(700);
+check("an unknown family id shows everything with a short note", (await countText()) === "11 of 11 seedlings" && (await ev("document.getElementById('main').innerText")).includes("not here any more"));
+const real = problems.filter((p) => !/favicon/.test(p));
+check("no console errors or policy violations", real.length === 0, real.join(" | "));
+console.log(fails ? fails + " FAILED" : "ALL PASSED"); proc.kill(); process.exit(0);

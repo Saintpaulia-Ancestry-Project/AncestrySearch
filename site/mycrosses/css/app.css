@@ -136,3 +136,9 @@ a.plink { text-decoration: none; margin-left: .2rem; }
 .restore-row { display: flex; gap: .5rem; align-items: flex-start; margin: .2rem 0; font-weight: 400; overflow-wrap: anywhere; }
 .restore-row input { margin-top: .25rem; flex: none; }
 .restore-row .was { text-decoration: line-through; color: var(--muted); } .restore-row .willbe { color: var(--ok); }
+.lineage { margin-top: 1.2rem; } .lineage-bar { margin: .3rem 0; } .lineage-bar select { width: auto; } .lineage-bar button.on { outline: 2px solid var(--link); }
+.lineage-graph { height: 26rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); } .lineage .olist { margin: .2rem 0 .2rem 1.1rem; padding-left: .9rem; } .lineage h3 { margin: .8rem 0 .2rem; font-size: 1.05rem; }
+@media (max-width: 700px) { .lineage-graph { height: 32rem; } }
+.__________cytoscape_container { position: relative; }
+[hidden] { display: none !important; }
+.familybar { margin: .4rem 0; }

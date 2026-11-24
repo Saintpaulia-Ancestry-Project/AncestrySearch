@@ -5,6 +5,7 @@ import { h, showDate, blobUrl } from "../dom.js";
 import { statusChip, STATUSES, STATUS_LABEL, msgOf } from "./common.js";
 import { preparePhoto } from "../photos.js";
 import { parentPicker } from "../picker.js";
+import { familyOf, seedlingLabel } from "../lineage.js";
 import { refKind } from "../../core/ids.js";
 import { compareLabels } from "../../core/codes.js";
 import { COLUMNS, COLUMN_IDS, buildRows, filterRows, sortRows, flatten, cellText, coerce, parseTsv, planPaste, toCsv, UndoStack, crossLabel, isEditable, opensEditor, toTsv, rangeMatrix, fillMatrix, planClear, planTraitChanges, TRAIT_NAME_MAX, TRAIT_VALUE_MAX } from "../sheet-model.js";
@@ -24,14 +25,18 @@ export async function sheetPage(app, parts, query) {
   const [crossesLive, seedlings, photos, traits, settings] = await Promise.all([repo.list("crosses"), repo.list("seedlings"), repo.list("photos"), repo.list("traits"), repo.getSettings()]);
   const crosses = [...crossesLive].sort((a, b) => compareLabels(crossLabel(a), crossLabel(b)));
   const ROW_H = settings.density === "compact" ? 36 : 48, HEAD_H = ROW_H, OVERSCAN = 6;
-  const st = { q: (query.get("q") || "").trim(), status: query.get("status") || "", cross: query.get("cross") || "", sort: query.get("sort") || "", dir: query.get("dir") === "desc" ? "desc" : "asc", group: query.get("group") !== "0" };
-  const chosen = loadCols(), visCols = COLUMNS.filter((c) => chosen.includes(c.id));
+  const st = { q: (query.get("q") || "").trim(), status: query.get("status") || "", cross: query.get("cross") || "", sort: query.get("sort") || "", dir: query.get("dir") === "desc" ? "desc" : "asc", group: query.get("group") !== "0", family: query.get("family") || "" };
+  // Family mode (#/sheet?family=<seedling id>): only that seedling and every seedling that came from it, with a Gen. column
+  const famMap = st.family ? familyOf(st.family, crossesLive, seedlings) : null, famOn = !!famMap && famMap.size > 0;
+  const chosen = loadCols(), visCols = COLUMNS.filter((c) => (c.familyOnly ? famOn : chosen.includes(c.id)));
   const grouped = st.group && !st.sort;
 
   let all = buildRows(crossesLive, seedlings, photos, traits), items = [], rowIndex = new Map();
+  if (famOn) for (const r of all) r.gen = famMap.get(r.id);
+  const inScope = (r) => !famOn || famMap.has(r.id), scopeCount = () => (famOn ? all.reduce((n, r) => n + (famMap.has(r.id) ? 1 : 0), 0) : all.length);
   const byId = () => new Map(all.map((r) => [r.id, r]));
   const rebuild = () => {
-    items = flatten(sortRows(filterRows(all, st), st), { group: grouped });
+    items = flatten(sortRows(filterRows(all.filter(inScope), st), famOn && !st.sort ? { sort: "generation" } : st), { group: grouped });
     rowIndex = new Map(); items.forEach((it, i) => { if (it.type === "row") rowIndex.set(it.row.id, i); });
   };
   rebuild();
@@ -40,7 +45,7 @@ export async function sheetPage(app, parts, query) {
   if (!crossesLive.length) { root.append(h("p", {}, "No crosses yet. ", h("a", { href: "#/cross/new" }, "Record a cross"), " first, then add its seedlings here or on the cross page.")); return root; }
 
   // ---------------------------------------------------------------- toolbar
-  const hashFor = (o) => { const p = new URLSearchParams(); const m = { ...st, group: st.group ? "" : "0", ...o }; for (const k of ["q", "status", "cross", "sort", "dir", "group"]) if (m[k] && !(k === "dir" && !m.sort)) p.set(k, m[k]); const s = p.toString(); return "#/sheet" + (s ? "?" + s : ""); };
+  const hashFor = (o) => { const p = new URLSearchParams(); const m = { ...st, group: st.group ? "" : "0", ...o }; for (const k of ["q", "status", "cross", "sort", "dir", "group", "family"]) if (m[k] && !(k === "dir" && !m.sort)) p.set(k, m[k]); const s = p.toString(); return "#/sheet" + (s ? "?" + s : ""); };
   const crossSel = h("select", { name: "cross", "aria-label": "Cross" }, h("option", { value: "" }, "All crosses"), ...crosses.map((c) => h("option", { value: c.id, selected: c.id === st.cross }, crossLabel(c))));
   const statusSel = h("select", { name: "status", "aria-label": "Status" }, h("option", { value: "" }, "Any status"), ...STATUSES.map((s) => h("option", { value: s, selected: s === st.status }, STATUS_LABEL[s])));
   const qInput = h("input", { type: "search", name: "q", value: st.q, placeholder: "Search every cell", "aria-label": "Search" });
@@ -50,8 +55,15 @@ export async function sheetPage(app, parts, query) {
     st.sort ? h("a", { class: "btn secondary", href: hashFor({ sort: "", dir: "" }) }, "Clear sort") : null);
   root.append(bar);
 
+  if (st.family && !famOn) root.append(h("p", { class: "muted" }, "That seedling is not here any more, so every seedling is shown. ", h("a", { href: hashFor({ family: "" }) }, "Clear")));
+  if (famOn) {
+    const top = all.find((r) => r.id === st.family), gens = Math.max(...famMap.values()) + 1, n = scopeCount();
+    root.append(h("div", { class: "panel familybar" }, h("b", {}, "Family of " + (top ? seedlingLabel(top.rec, top.cross) : "this seedling")),
+      ` \u00B7 ${n} seedling${n === 1 ? "" : "s"} in ${gens} generation${gens === 1 ? "" : "s"} (Gen. 0 is the seedling itself). `,
+      h("a", { href: "#/seedling/" + st.family }, "Open the seedling"), " \u00B7 ", h("a", { href: hashFor({ family: "" }) }, "Show all seedlings")));
+  }
   const chooser = h("details", { class: "colpick" }, h("summary", {}, "Columns"),
-    h("div", {}, ...COLUMNS.map((c) => h("label", { class: "inline" }, h("input", { type: "checkbox", checked: chosen.includes(c.id), disabled: c.id === "label", onchange: (e) => { const now = new Set(chosen); if (e.target.checked) now.add(c.id); else now.delete(c.id); saveCols(COLUMN_IDS.filter((x) => now.has(x))); app.rerender(true); } }), " " + c.title))));
+    h("div", {}, ...COLUMNS.filter((c) => !c.familyOnly).map((c) => h("label", { class: "inline" }, h("input", { type: "checkbox", checked: chosen.includes(c.id), disabled: c.id === "label", onchange: (e) => { const now = new Set(chosen); if (e.target.checked) now.add(c.id); else now.delete(c.id); saveCols(COLUMN_IDS.filter((x) => now.has(x))); app.rerender(true); } }), " " + c.title))));
   const undo = new UndoStack(200), redo = new UndoStack(200);
   const undoBtn = h("button", { class: "secondary lab", disabled: true, onclick: () => doUndo() }, "Undo");
   const redoBtn = h("button", { class: "secondary lab", disabled: true, onclick: () => doRedo() }, "Redo");
@@ -159,7 +171,7 @@ export async function sheetPage(app, parts, query) {
     for (let i = firstI; i < lastI; i++) frag.append(rowEl(i));
     body.replaceChildren(frag);
     const si = selIndex(); scroll.setAttribute("aria-activedescendant", si >= 0 ? cellId(si, sel.col) : "");
-    count.textContent = `${rowIndex.size} of ${all.length} seedling${all.length === 1 ? "" : "s"}`;
+    count.textContent = `${rowIndex.size} of ${scopeCount()} seedling${scopeCount() === 1 ? "" : "s"}`;
     rangeNote.textContent = curRect ? `${cellsIn(curRect)} cells selected. Ctrl+C copies them, Delete empties them, Esc selects one cell.` : "";
     undoBtn.disabled = !undo.size; redoBtn.disabled = !redo.size;
     { const n = targetRows().length; delBtn.disabled = !n; delBtn.textContent = n > 1 ? `Delete ${n} rows` : "Delete row"; }

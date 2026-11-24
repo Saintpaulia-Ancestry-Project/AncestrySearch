@@ -178,6 +178,17 @@ test("traits panel: what saving changes (add, rename, new value, remove), refusa
   assert.equal(opensEditor(colById("traits")), true); assert.equal(opensEditor(colById("photo")), false); assert.equal(opensEditor(colById("status")), true);
 });
 
+test("family column: Gen. shows the generation, sorts as a number, is read only and is not a normal column choice", () => {
+  const r = rows().map((x, i) => ({ ...x, gen: [10, 2, 0][i] }));
+  assert.deepEqual(r.map((x) => cellText(x, "generation")), ["10", "2", "0"]);
+  assert.deepEqual(sortRows(r, { sort: "generation" }).map((x) => x.gen), [0, 2, 10], "numeric order, not 0, 10, 2");
+  assert.deepEqual(sortRows(r, { sort: "generation", dir: "desc" }).map((x) => x.gen), [10, 2, 0]);
+  assert.equal(cellText(rows()[0], "generation"), "", "outside Family mode a row has no generation");
+  assert.equal(opensEditor(colById("generation")), false);
+  assert.equal(coerce("generation", "3").ok, false);
+  assert.ok(!COLUMNS.filter((c) => !c.familyOnly).some((c) => c.id === "generation") && COLUMNS.some((c) => c.id === "generation" && c.familyOnly));
+});
+
 test("undo stack: last in, first out, bounded", () => {
   const u = new UndoStack(2); u.push(1); u.push(2); u.push(3);
   assert.equal(u.size, 2); assert.equal(u.pop(), 3); assert.equal(u.pop(), 2); assert.equal(u.pop(), null);

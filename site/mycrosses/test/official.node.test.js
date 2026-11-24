@@ -73,3 +73,16 @@ test("thumbnail address: built from the snapshot, only for the project's image h
   assert.equal(thumbUrlOf(undefined), null);
   assert.equal(thumbUrlOf({ photo: "a.webp" }), null);
 });
+
+test("lineage: the ancestors of a real cultivar come with names, depth and roles; unknown ids give null; a depth limit is honoured", () => {
+  const row = db._all(db.main, "SELECT child_id FROM edges GROUP BY child_id HAVING count(*) >= 2 LIMIT 1")[0];
+  assert.ok(row, "the database has a cultivar with two recorded parents");
+  const r = db.lineage(row.child_id, 4);
+  assert.equal(r.id, row.child_id);
+  assert.ok(r.edges.length >= 2 && r.edges.every((e) => e.depth >= 1 && e.depth <= 4));
+  assert.ok(r.edges.every((e) => r.names[e.child_id] && r.names[e.parent_id]), "every node has a name");
+  assert.ok(r.edges.filter((e) => e.child_id === row.child_id).length >= 2 && r.edges.filter((e) => e.child_id === row.child_id).every((e) => e.depth === 1));
+  const one = db.lineage(row.child_id, 1);
+  assert.ok(one.edges.every((e) => e.depth === 1) && one.edges.length <= r.edges.length);
+  assert.equal(db.lineage("no-such-cultivar-xyz", 3), null);
+});

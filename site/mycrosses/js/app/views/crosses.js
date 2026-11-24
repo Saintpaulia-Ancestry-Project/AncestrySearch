@@ -3,6 +3,7 @@ import { STATUSES, STATUS_LABEL, statusChip, crossTitle, photoImg, field, formVa
 import { nextLabel } from "../../core/codes.js";
 import { parentPicker } from "../picker.js";
 import { thumbUrlOf, snapshotOf, loadOfficial } from "../official.js";
+import { lineageSection } from "./lineage.js";
 import { refKind } from "../../core/ids.js";
 
 // ---------------------------------------------------------------- list
@@ -174,5 +175,6 @@ export async function crossPage(app, parts) {
         app.dirty(); app.rerender(true);
       } catch (e) { addErr.textContent = msgOf(e); }
     } }, "Add"), h("span", { class: "muted" }, "Numbered one after another. Open a seedling to add its photo.")), addErr));
+  root.append(lineageSection(app, { type: "cross", id: c.id }));
   return root;
 }
