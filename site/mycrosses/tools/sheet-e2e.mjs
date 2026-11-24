@@ -160,6 +160,35 @@ await clickCell("4", 7); await ev("document.querySelector('.sheet-scroll').focus
 check("Delete on a Traits cell leaves the traits alone", (await trs()) === before);
 await shot("23-sheet-traits");
 
+// ---- delete rows (to the Trash with their photos and traits; Undo brings everything back)
+const nSeed = () => ev("(async()=>(await window.__hyb.repo.list('seedlings')).length)()");
+const nPhoto = () => ev("(async()=>(await window.__hyb.repo.list('photos')).length)()");
+const delBtnText = () => ev("[...document.querySelectorAll('.sheet-tools button')].find(b=>b.textContent.startsWith('Delete'))?.textContent");
+const clickDel = () => ev("[...document.querySelectorAll('.sheet-tools button')].find(b=>b.textContent.startsWith('Delete')).click()");
+const activeLabel = () => ev("document.querySelector('.cell.sel')?.parentElement?.querySelector('.cell.first')?.textContent.trim()");
+const total0 = await nSeed(), photos0 = await nPhoto();
+await clickCell("2", 0); await ev("document.querySelector('.sheet-scroll').focus()");
+check("the button says Delete row for one row", (await delBtnText()) === "Delete row", await delBtnText());
+await clickDel(); await sleep(800);
+check("one row goes to the Trash without a question: its seedling and photo are gone from the lists", (await nSeed()) === total0 - 1 && (await nPhoto()) === photos0 - 1, `${await nSeed()} ${await nPhoto()}`);
+check("the grid shows one row fewer and the cursor moved to the next row", (await ev("document.querySelector('.sheet-tools .muted').textContent")) === `${total0 - 1} of ${total0 - 1} seedlings` && (await activeLabel()) === "3", `${await ev("document.querySelector('.sheet-tools .muted').textContent")} / ${await activeLabel()}`);
+check("the message offers Undo", (await toastText()).includes("Moved 1 seedling to the Trash") && (await ev("document.querySelector('#toast button')?.textContent")) === "Undo", await toastText());
+await ev("document.querySelector('#toast button').click()"); await sleep(900);
+check("Undo brings back the seedling and its photo, shown again in the grid", (await nSeed()) === total0 && (await nPhoto()) === photos0 && (await ev("document.querySelectorAll('.cell.k-photo img').length")) >= 1, `${await nSeed()} ${await nPhoto()}`);
+await clickCell("4", 0); await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "ArrowDown", { shift: true });
+check("with two rows selected the button says Delete 2 rows", (await delBtnText()) === "Delete 2 rows", await delBtnText());
+await ev("window.confirm = () => false"); await clickDel(); await sleep(500);
+check("declining the question deletes nothing", (await nSeed()) === total0);
+await ev("window.confirm = () => true"); await key(G, "Delete", { ctrl: true }); await sleep(900);
+check("Ctrl+Delete moves both rows to the Trash", (await nSeed()) === total0 - 2 && (await toastText()).includes("Moved 2 seedlings"), `${await nSeed()} ${await toastText()}`);
+await key(G, "z", { ctrl: true }); await sleep(900);
+check("Undo restores both", (await nSeed()) === total0 && (await ev("document.querySelector('.sheet-tools .muted').textContent")) === `${total0} of ${total0} seedlings`);
+await key(G, "y", { ctrl: true }); await sleep(900);
+check("Redo moves them to the Trash again", (await nSeed()) === total0 - 2);
+await key(G, "z", { ctrl: true }); await sleep(900);
+check("a final Undo leaves everything as it was", (await nSeed()) === total0 && (await nPhoto()) === photos0);
+await shot("25-sheet-delete");
+
 // filters, sorting, columns
 await go("#/sheet?q=purple"); check("search narrows to matching rows", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')") || await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('2 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));
 await go("#/sheet?status=flowering"); check("status filter", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));

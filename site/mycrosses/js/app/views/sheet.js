@@ -56,14 +56,15 @@ export async function sheetPage(app, parts, query) {
   const undoBtn = h("button", { class: "secondary", disabled: true, onclick: () => doUndo() }, "Undo");
   const redoBtn = h("button", { class: "secondary", disabled: true, onclick: () => doRedo() }, "Redo");
   const rangeBtn = h("button", { class: "secondary", "aria-pressed": "false", title: "Tap the first cell, then the last cell, to select the block between them", onclick: () => { extendMode = !extendMode; anchorSet = false; rangeBtn.setAttribute("aria-pressed", String(extendMode)); rangeBtn.classList.toggle("on", extendMode); toast(extendMode ? "Select range is on: tap the first cell, then the last cell." : "Select range is off."); } }, "Select range");
+  const delBtn = h("button", { class: "secondary", title: "Move the selected rows to the Trash (Ctrl+Delete). Undo brings them back.", onclick: () => deleteRows() }, "Delete row");
   const count = h("span", { class: "muted", role: "status" });
   const rangeNote = h("p", { class: "muted small rangenote", role: "status" });          // its own line of fixed height: the grid must not move under the pointer while dragging
   const addCross = h("select", { "aria-label": "Add a seedling to this cross" }, ...crosses.map((c) => h("option", { value: c.id, selected: c.id === (st.cross || crosses[crosses.length - 1].id) }, crossLabel(c))));
-  const tools = h("div", { class: "row sheet-tools" }, chooser, undoBtn, redoBtn, rangeBtn,
+  const tools = h("div", { class: "row sheet-tools" }, chooser, undoBtn, redoBtn, rangeBtn, delBtn,
     h("button", { class: "secondary", onclick: exportCsv }, "Export CSV"),
     h("span", { class: "row" }, addCross, h("button", { onclick: () => addRow() }, "Add seedling")), count);
   root.append(tools);
-  root.append(h("p", { class: "muted small" }, "Click a cell and type to change it. Enter and Tab move on, Esc cancels, Delete clears. Drag, or hold Shift and use the arrows or click, to select a block of cells (on a phone use Select range): then copy it, press Delete to empty it, or paste to fill it. Paste a block copied from a spreadsheet to fill several cells. Ctrl+Z undoes."));
+  root.append(h("p", { class: "muted small" }, "Click a cell and type to change it. Enter and Tab move on, Esc cancels, Delete clears. Drag, or hold Shift and use the arrows or click, to select a block of cells (on a phone use Select range): then copy it, press Delete to empty it, or paste to fill it. Ctrl+Delete (or the Delete row button) moves the selected rows to the Trash. Paste a block copied from a spreadsheet to fill several cells. Ctrl+Z undoes."));
 
   root.append(rangeNote);
 
@@ -159,6 +160,7 @@ export async function sheetPage(app, parts, query) {
     count.textContent = `${rowIndex.size} of ${all.length} seedling${all.length === 1 ? "" : "s"}`;
     rangeNote.textContent = curRect ? `${cellsIn(curRect)} cells selected. Ctrl+C copies them, Delete empties them, Esc selects one cell.` : "";
     undoBtn.disabled = !undo.size; redoBtn.disabled = !redo.size;
+    { const n = targetRows().length; delBtn.disabled = !n; delBtn.textContent = n > 1 ? `Delete ${n} rows` : "Delete row"; }
     undoBtn.textContent = undo.size ? "Undo: " + undo.peek().label : "Undo"; redoBtn.textContent = redo.size ? "Redo: " + redo.peek().label : "Redo";
   }
   const refresh = () => renderWindow(true);
@@ -309,6 +311,53 @@ export async function sheetPage(app, parts, query) {
     record({ type: "traits", seedling: id, ops: done }, `traits of seedling ${e.row.rec.label}`, `Traits of seedling ${e.row.rec.label}: ${parts}.`);
   }
 
+  // ---------------------------------------------------------------- delete rows (to the Trash, with their photos and traits; Undo brings them back)
+  /** The rows a delete would act on: every row of the selected block, or the row of the active cell. */
+  function targetRows() {
+    const rt = rect(); if (rt) return rangeRows(rt);
+    const i = selIndex(); return i >= 0 && items[i] && items[i].type === "row" ? [items[i].row] : [];
+  }
+  async function deleteRows() {
+    if (editing || busy) return;
+    const rows = targetRows(); if (!rows.length) return;
+    if (rows.length > 1 && !confirm(`Move ${rows.length} seedlings, with their photos and traits, to the Trash? You can bring them back with Undo or from the Trash.`)) return;
+    const ids = new Set(rows.map((r) => r.id)), idxs = rows.map((r) => rowIndex.get(r.id)).filter((i) => i !== undefined);
+    const lo = Math.min(...idxs), hi = Math.max(...idxs);
+    let next = null;                                              // the cursor goes to the row after the deleted ones, or else the one before
+    for (let i = hi + 1; i < items.length && !next; i++) if (items[i].type === "row" && !ids.has(items[i].row.id)) next = items[i].row.id;
+    for (let i = lo - 1; i >= 0 && !next; i--) if (items[i].type === "row" && !ids.has(items[i].row.id)) next = items[i].row.id;
+    busy = true; const moved = [];
+    try { for (const r of rows) { await repo.softDelete("seedlings", r.id); moved.push(r); } }
+    catch (ex) {
+      try { for (const r of moved) await repo.restore("seedlings", r.id); } catch (_) { /* best effort */ }
+      busy = false; return toast(msgOf(ex) + " Nothing was moved to the Trash.", true);
+    }
+    all = all.filter((r) => !ids.has(r.id)); app.dirty(); rebuild(); ext = null; anchorSet = false; sel = { id: next, col: sel.col };
+    busy = false;
+    const n = rows.length, label = `moved ${n} seedling${n === 1 ? "" : "s"} to the Trash`;
+    record({ type: "delete", rows }, label, `Moved ${n} seedling${n === 1 ? "" : "s"} to the Trash.`);
+    refresh();
+    if (next && rowIndex.has(next)) ensureVisible(rowIndex.get(next));
+    scroll.focus({ preventScroll: true });
+  }
+  /** Undo of a delete: the seedlings come back with the photos and traits that went with them. */
+  async function restoreRows(rows) {
+    for (const r of rows) {
+      await repo.restore("seedlings", r.id);
+      r.rec = await repo.get("seedlings", r.id); r.photos = await repo.photosOf(r.id); r.traits = await repo.traitsOf(r.id);
+      r.cross = crossesLive.find((c) => c.id === r.cross.id) || r.cross;            // the cross may have been edited meanwhile
+      if (!all.includes(r)) all.push(r);
+    }
+    app.dirty(); rebuild();
+  }
+  async function trashRows(rows) {
+    const ids = new Set(rows.map((r) => r.id));
+    for (const r of rows) await repo.softDelete("seedlings", r.id);
+    all = all.filter((r) => !ids.has(r.id)); app.dirty(); rebuild();
+    if (sel.id !== null && !rowIndex.has(sel.id)) { const f = items.find((x) => x.type === "row"); sel = { id: f ? f.row.id : null, col: sel.col }; }
+    ext = null;
+  }
+
   /** Put the long-text panel beside its cell, inside the window. */
   function placePanel(panel, cell) {
     const r = cell.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, w = Math.min(560, vw - 16);
@@ -411,6 +460,7 @@ export async function sheetPage(app, parts, query) {
     try {
       if (entry.type === "add") { entry.row = all.find((r) => r.id === entry.id) || entry.row; await repo.softDelete("seedlings", entry.id); all = all.filter((r) => r.id !== entry.id); app.dirty(); rebuild(); if (sel.id === entry.id) { const f = items.find((x) => x.type === "row"); sel = { id: f ? f.row.id : null, col: sel.col }; } }
       else if (entry.type === "traits") { try { await runTraitOps(entry.ops, "undo"); } finally { await reloadTraits(entry.seedling); } }
+      else if (entry.type === "delete") { await restoreRows(entry.rows); ext = null; if (sel.id === null) sel = { id: entry.rows[0].id, col: sel.col }; }
       else await applyEdits(entry.edits, "before");
       redo.push(entry);
       toast(`Undone: ${entry.label}.`, false, { label: "Redo", onclick: () => doRedo() });
@@ -425,6 +475,7 @@ export async function sheetPage(app, parts, query) {
     try {
       if (entry.type === "add") { await repo.restore("seedlings", entry.id); entry.row.rec = await repo.get("seedlings", entry.id); all.push(entry.row); app.dirty(); rebuild(); }
       else if (entry.type === "traits") { try { await runTraitOps(entry.ops, "redo"); } finally { await reloadTraits(entry.seedling); } }
+      else if (entry.type === "delete") await trashRows(entry.rows);
       else await applyEdits(entry.edits, "patch");
       undo.push(entry);
       toast(`Redone: ${entry.label}.`, false, { label: "Undo", onclick: () => doUndo() });
@@ -534,6 +585,7 @@ export async function sheetPage(app, parts, query) {
       if (f && l) { sel = { id: f.row.id, col: 0 }; ext = { id: l.row.id, col: visCols.length - 1 }; refresh(); }
       return;
     }
+    if (mod && (e.key === "Delete" || e.key === "Backspace")) { e.preventDefault(); deleteRows(); return; }
     if (mod && e.key !== "Home" && e.key !== "End") return;                 // copy, paste and the browser's own shortcuts
     const sh = e.shiftKey;
     switch (e.key) {
