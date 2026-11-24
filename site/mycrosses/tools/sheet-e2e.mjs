@@ -189,6 +189,29 @@ await key(G, "z", { ctrl: true }); await sleep(900);
 check("a final Undo leaves everything as it was", (await nSeed()) === total0 && (await nPhoto()) === photos0);
 await shot("25-sheet-delete");
 
+// ---- toolbar and page layout on a wide screen and on a phone
+const geoTools = () => ev(`(()=>{const q=(e)=>{const r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:Math.round(r.top),w:r.width,b:r.bottom}}; const t=document.querySelector('.sheet-tools'); return {tools:q(t), groups:[...t.querySelectorAll('.tgroup')].map(q), count:q(t.querySelector('.muted')), grid:q(document.querySelector('.sheet-scroll')), pageW:document.documentElement.scrollWidth, winW:innerWidth, undo:q([...t.querySelectorAll('button')].find(b=>b.textContent.startsWith('Undo'))), undoTitle:[...t.querySelectorAll('button')].find(b=>b.textContent.startsWith('Undo')).title}})()`);
+await go("#/sheet?x=wide"); await sleep(500);
+await clickCell("5", 0); await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "ArrowDown", { shift: true }); await clickDel(); await sleep(900);
+const gw = await geoTools();
+check("wide screen: the four toolbar groups sit on one line and are not cut off", gw.groups.length === 4 && new Set(gw.groups.map((g) => g.t)).size === 1 && gw.groups.every((g) => g.l >= 0 && g.r <= gw.winW), JSON.stringify(gw.groups));
+check("wide screen: the count is at the right end of the toolbar", Math.abs(gw.count.r - gw.tools.r) < 4, JSON.stringify([gw.count, gw.tools]));
+check("wide screen: the spreadsheet uses the window width, not the narrow text column", gw.grid.w > 1050, String(gw.grid.w));
+check("a long Undo label is shortened and the full text is in the tooltip", gw.undo.w <= 200 && gw.undoTitle.startsWith("Undo: moved 2 seedlings to the Trash"), JSON.stringify([gw.undo.w, gw.undoTitle]));
+await key(G, "z", { ctrl: true }); await sleep(800);
+check("the two deleted rows are back after Undo", (await nSeed()) === total0, String(await nSeed()));
+await ev("localStorage.setItem('hybridizer-sheet-cols', JSON.stringify(['label','status','description','notes']))"); await go("#/sheet?x=fewcols"); await sleep(500);
+check("wide screen with few columns: Description and Notes share the spare width", (await ev("[...document.querySelectorAll('.hcell')].find(c=>c.textContent.trim()==='Description').getBoundingClientRect().width")) > 400, await ev("[...document.querySelectorAll('.hcell')].map(c=>Math.round(c.getBoundingClientRect().width)).join(',')"));
+await ev("localStorage.removeItem('hybridizer-sheet-cols')"); await go("#/sheet?x=allcols"); await sleep(500);
+await send("Emulation.setDeviceMetricsOverride", { width: 420, height: 900, deviceScaleFactor: 1, mobile: true });
+await go("#/sheet?x=phone"); await sleep(700);
+const gp = await geoTools();
+check("phone: the page does not scroll sideways and every toolbar group fits the screen", gp.pageW <= gp.winW + 1 && gp.groups.every((g) => g.l >= 0 && g.r <= gp.winW + 1), JSON.stringify([gp.pageW, gp.winW, gp.groups]));
+check("phone: the toolbar wraps into several lines (groups stay whole)", new Set(gp.groups.map((g) => g.t)).size > 1);
+check("phone: the help is folded away", (await ev("document.querySelector('.sheethelp').open")) === false);
+await shot("26-sheet-phone");
+await send("Emulation.clearDeviceMetricsOverride"); await go("#/sheet?x=back"); await sleep(500);
+
 // filters, sorting, columns
 await go("#/sheet?q=purple"); check("search narrows to matching rows", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')") || await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('2 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));
 await go("#/sheet?status=flowering"); check("status filter", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));

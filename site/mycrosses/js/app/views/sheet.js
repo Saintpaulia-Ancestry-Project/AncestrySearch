@@ -53,26 +53,28 @@ export async function sheetPage(app, parts, query) {
   const chooser = h("details", { class: "colpick" }, h("summary", {}, "Columns"),
     h("div", {}, ...COLUMNS.map((c) => h("label", { class: "inline" }, h("input", { type: "checkbox", checked: chosen.includes(c.id), disabled: c.id === "label", onchange: (e) => { const now = new Set(chosen); if (e.target.checked) now.add(c.id); else now.delete(c.id); saveCols(COLUMN_IDS.filter((x) => now.has(x))); app.rerender(true); } }), " " + c.title))));
   const undo = new UndoStack(200), redo = new UndoStack(200);
-  const undoBtn = h("button", { class: "secondary", disabled: true, onclick: () => doUndo() }, "Undo");
-  const redoBtn = h("button", { class: "secondary", disabled: true, onclick: () => doRedo() }, "Redo");
+  const undoBtn = h("button", { class: "secondary lab", disabled: true, onclick: () => doUndo() }, "Undo");
+  const redoBtn = h("button", { class: "secondary lab", disabled: true, onclick: () => doRedo() }, "Redo");
   const rangeBtn = h("button", { class: "secondary", "aria-pressed": "false", title: "Tap the first cell, then the last cell, to select the block between them", onclick: () => { extendMode = !extendMode; anchorSet = false; rangeBtn.setAttribute("aria-pressed", String(extendMode)); rangeBtn.classList.toggle("on", extendMode); toast(extendMode ? "Select range is on: tap the first cell, then the last cell." : "Select range is off."); } }, "Select range");
   const delBtn = h("button", { class: "secondary", title: "Move the selected rows to the Trash (Ctrl+Delete). Undo brings them back.", onclick: () => deleteRows() }, "Delete row");
   const count = h("span", { class: "muted", role: "status" });
   const rangeNote = h("p", { class: "muted small rangenote", role: "status" });          // its own line of fixed height: the grid must not move under the pointer while dragging
   const addCross = h("select", { "aria-label": "Add a seedling to this cross" }, ...crosses.map((c) => h("option", { value: c.id, selected: c.id === (st.cross || crosses[crosses.length - 1].id) }, crossLabel(c))));
-  const tools = h("div", { class: "row sheet-tools" }, chooser, undoBtn, redoBtn, rangeBtn, delBtn,
-    h("button", { class: "secondary", onclick: exportCsv }, "Export CSV"),
-    h("span", { class: "row" }, addCross, h("button", { onclick: () => addRow() }, "Add seedling")), count);
+  const addBtn = h("button", { onclick: () => addRow() }, "Add seedling");
+  const exportBtn = h("button", { class: "secondary", onclick: exportCsv }, "Export CSV");
+  const group = (label, ...kids) => h("div", { class: "tgroup", role: "group", "aria-label": label }, ...kids);
+  const tools = h("div", { class: "sheet-tools" },
+    group("Add a seedling", addCross, addBtn), group("Selected cells and rows", rangeBtn, delBtn), group("Undo and redo", undoBtn, redoBtn), group("Columns and export", chooser, exportBtn), count);
   root.append(tools);
-  root.append(h("p", { class: "muted small" }, "Click a cell and type to change it. Enter and Tab move on, Esc cancels, Delete clears. Drag, or hold Shift and use the arrows or click, to select a block of cells (on a phone use Select range): then copy it, press Delete to empty it, or paste to fill it. Ctrl+Delete (or the Delete row button) moves the selected rows to the Trash. Paste a block copied from a spreadsheet to fill several cells. Ctrl+Z undoes."));
+  root.append(h("details", { class: "sheethelp muted small" }, h("summary", {}, "Help: editing, selecting, copying and deleting"), h("p", {}, "Click a cell and type to change it. Enter and Tab move on, Esc cancels, Delete clears. Drag, or hold Shift and use the arrows or click, to select a block of cells (on a phone use Select range): then copy it, press Delete to empty it, or paste to fill it. Ctrl+Delete (or the Delete row button) moves the selected rows to the Trash. Paste a block copied from a spreadsheet to fill several cells. Ctrl+Z undoes.")));
 
   root.append(rangeNote);
 
   // ---------------------------------------------------------------- the grid
-  const colsAll = [...visCols.map((c) => c.width), OPEN_W], template = colsAll.map((w) => w + "px").join(" "), totalW = colsAll.reduce((a, b) => a + b, 0);
+  const colsAll = [...visCols.map((c) => c.width), OPEN_W], template = [...visCols.map((c) => (c.long ? `minmax(${c.width}px, 1fr)` : c.width + "px")), OPEN_W + "px"].join(" "), totalW = colsAll.reduce((a, b) => a + b, 0);
   const scroll = h("div", { class: "sheet-scroll", role: "grid", tabindex: "0", "aria-label": "Seedlings", "aria-rowcount": String(items.length + 1), "aria-colcount": String(visCols.length + 1) });
   const inner = h("div", { class: "sheet-inner" }), body = h("div", { class: "sheet-body" });
-  inner.style.width = totalW + "px";
+  inner.style.minWidth = totalW + "px";                 // on a wide screen the Description and Notes columns grow to fill the width
   const head = h("div", { class: "srow shead", role: "row", "aria-rowindex": "1" });
   head.style.gridTemplateColumns = template; head.style.height = HEAD_H + "px";
   visCols.forEach((c, ci) => {
@@ -162,6 +164,7 @@ export async function sheetPage(app, parts, query) {
     undoBtn.disabled = !undo.size; redoBtn.disabled = !redo.size;
     { const n = targetRows().length; delBtn.disabled = !n; delBtn.textContent = n > 1 ? `Delete ${n} rows` : "Delete row"; }
     undoBtn.textContent = undo.size ? "Undo: " + undo.peek().label : "Undo"; redoBtn.textContent = redo.size ? "Redo: " + redo.peek().label : "Redo";
+    undoBtn.title = undo.size ? "Undo: " + undo.peek().label + " (Ctrl+Z)" : "Nothing to undo"; redoBtn.title = redo.size ? "Redo: " + redo.peek().label + " (Ctrl+Y)" : "Nothing to redo";
   }
   const refresh = () => renderWindow(true);
 
