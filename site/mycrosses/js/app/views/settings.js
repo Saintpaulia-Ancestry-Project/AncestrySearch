@@ -43,7 +43,7 @@ export async function settingsPage(app) {
     h("p", { class: "muted" }, app.persistence && app.persistence.quota ? `This browser allows about ${(app.persistence.quota / 1048576).toFixed(0)} MB; this app uses about ${((app.persistence.usage || 0) / 1048576).toFixed(1)} MB (all sites on this address share it).` : ""),
     err,
     h("h2", {}, "Privacy"),
-    h("p", {}, "Your crosses, seedlings and photos stay on this device. The app has no accounts, no analytics and cannot contact any other website: its security policy blocks it. Nothing leaves the device unless you save or share a sync file yourself."),
+    h("p", {}, "Your crosses, seedlings and photos stay on this device. The app has no accounts, no analytics and cannot contact any other website: its security policy blocks it. Nothing leaves the device unless you save or share a sync file yourself, put one in a folder you chose, or link two of your own devices directly (a connection between the two devices on your Wi-Fi, started by a code you scan, with no service in between)."),
     h("p", { class: "muted" }, "One limit: this app lives at the same web address as the public African violet ancestry site, so both share the browser's storage quota. The two never read each other's data."),
     );
   return root;

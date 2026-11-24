@@ -5,12 +5,14 @@ import { exportSync } from "../../sync/export.js";
 import { readSyncFile, planImport, applyImport } from "../../sync/import.js";
 import { planRestore, applyRestore } from "../../sync/restore.js";
 import { takeSharedFile } from "../offline.js";
+import { folderSection } from "./sync-folder.js";
+import { linkSection } from "./sync-link.js";
 
 export async function syncPage(app, parts, query) {
   const { repo } = app;
   const peers = [...new Set((await repo.syncLog()).map((e) => e.peer_device_id).filter(Boolean))];
   const root = h("div", {}, h("h1", {}, "Sync and backup"),
-    h("p", {}, "A sync file holds all your crosses, seedlings and photos in one zip file. It moves your records between your own devices and is also your backup. The app never sends it anywhere: you save or share it yourself."),
+    h("p", {}, "A sync file holds all your crosses, seedlings and photos in one zip file. It moves your records between your own devices and is also your backup. The app never sends it to any server: you save or share it yourself, keep a folder in step, or link two of your own devices directly."),
     h("p", { class: "muted" }, "This device is ", h("code", {}, shortId(repo.deviceId)), "."));
 
   // ----- export
@@ -68,6 +70,14 @@ export async function syncPage(app, parts, query) {
     try { const r = await applyImport(repo, pending.parsed); reset(); summary.replaceChildren(h("p", { class: "ok" }, `Done: ${r.writes} record(s) written, ${r.photos_added} photo file(s) added.`)); app.dirty(); }
     catch (e) { inErr.textContent = msgOf(e); apply.disabled = false; }
   };
+
+  /** A file that arrived by another route (the direct link): shown in the same preview, never imported without the person's click. */
+  const importPanel = h("div", {});
+  function loadIntoPreview(blob, name) {
+    sharedFile = new File([blob], name, { type: blob.type || "application/octet-stream" });
+    arrived.replaceChildren(h("div", { class: "panel" }, h("b", {}, "A file arrived over the link: "), `${name} (${(blob.size / 1048576).toFixed(2)} MB). Check the summary, then choose Import. Nothing has been imported yet.`));
+    load(); if (importPanel.scrollIntoView) importPanel.scrollIntoView({ block: "start" });
+  }
 
   // ----- a file that arrived through the phone's Share menu (Web Share Target): shown with the usual preview, never imported without the person's click
   const arrived = h("div", { role: "status" });
@@ -139,9 +149,10 @@ export async function syncPage(app, parts, query) {
       list, rp.items.length > 300 ? h("p", { class: "muted" }, `Showing the first 300 of ${rp.items.length} records. "Select all" covers all of them.`) : null,
       h("label", { class: "inline" }, safety, " Download a safety copy of what is on this device first (recommended)"), h("div", {}, goBtn, h("button", { class: "secondary", onclick: () => restoreBox.replaceChildren() }, "Close")), result].filter(Boolean));
   }
-  root.append(h("h2", {}, "Read a file"), h("div", { class: "panel" },
+  root.append(importPanel, h("h2", {}, "Read a file"), h("div", { class: "panel" },
     h("p", { class: "muted" }, "Choose a file made by this app on another device (or an earlier backup). You see what would change before anything is written."),
     arrived, field("File", fileIn), field("Passphrase (if the file is protected)", ipass), inErr, summary, apply, restoreBtn, cancel, restoreBox));
+  root.append(folderSection(app, {}), linkSection(app, { loadIntoPreview }));
   return root;
 }
 

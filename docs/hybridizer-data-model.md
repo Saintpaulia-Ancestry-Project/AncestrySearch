@@ -42,8 +42,15 @@ Files are stored once per SHA-256 in the `blobs` store (full and thumbnail separ
 
 ## Device-only stores (never synced)
 `settings` (theme mode and color scheme, text size, density, reduce motion, cross-code initials, trash days, Ancestry data level, the persistence answer), `official_cache` (a small snapshot of
-official cultivars the user referenced: id, name, hybridizer, size class, a short description, registration number), `sync_log` (each export and import), `meta`
-(schema version, device id, clock, local_seq).
+official cultivars the user referenced: id, name, hybridizer, size class, a short description, registration number, photo and image address, `built_at` = the build of the official
+database the copy came from, `current_id` when the id now redirects, `missing` when the cultivar is gone; refreshed automatically whenever the official database is loaded, see `js/app/snapshots.js`),
+`sync_log` (each export and import), `meta` (schema version, device id, clock, local_seq).
+The `settings` store also holds `official_version` (the ETag or date of the official database file this device last loaded) and `ancestry_level` (`online`, or `data` = keep the database on the device).
+
+## Stored outside the records (never part of a sync file)
+- IndexedDB `hybridizer-folder` (a separate tiny database per record database): the handle of the shared sync folder the person chose.
+- Cache Storage: `hybridizer-shell-v1` (the app's own files, for offline use), `hybridizer-data-v1` (the official database, only when the person chose to keep it, plus a marker entry),
+  `hybridizer-share-v1` (a file shared to the app, until the Sync page picks it up). "Clear the offline copy" in Settings deletes every `hybridizer-*` cache and the worker; the records are untouched.
 
 ## Schema versions
 `meta.schema_version` is 2. A store written by a newer schema is refused with a clear message; migrations for older stores run inside the opening transaction.

@@ -12,7 +12,7 @@ from pathlib import Path
 APP = Path(__file__).resolve().parent.parent / "site" / "mycrosses"
 SKIP_DIRS = {"tools", "test"}
 SKIP_FILES = {"sync-test.html", "package.json", "precache.json", "sw.js"}
-VENDOR = ["sql-wasm.js", "sql-wasm.wasm", "cytoscape.min.js", "dagre.min.js", "cytoscape-dagre.js"]
+VENDOR = ["sql-wasm.js", "sql-wasm.wasm", "cytoscape.min.js", "dagre.min.js", "cytoscape-dagre.js", "qrcode.min.js", "jsQR.js"]
 
 
 def listing():

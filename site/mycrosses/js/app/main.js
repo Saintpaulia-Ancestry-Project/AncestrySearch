@@ -2,6 +2,7 @@
 import { onOfficialLoaded } from "./official.js";
 import { refreshSnapshots } from "./snapshots.js";
 import { registerServiceWorker, captureInstallPrompt, restoreOfflineMarker } from "./offline.js";
+import * as folder from "./folder.js";
 
 captureInstallPrompt();                      // the browser offers installing only once, possibly before the first screen is drawn
 import { Repo } from "../core/repo.js";
@@ -73,7 +74,7 @@ async function boot() {
   try {
     app.repo = await Repo.open({ adapter: new IdbAdapter({ name: DB_NAME }) });
     await app.reloadSettings();
-    window.__hyb = { repo: app.repo };
+    window.__hyb = { repo: app.repo, folder };
     // Whenever the official database has been loaded (parent picker, cross page, lineage, Home), the saved offline copies of the parents are refreshed from it
     // and the version of the file is remembered, so Home can tell when a newer one is online.
     onOfficialLoaded(async (db) => {

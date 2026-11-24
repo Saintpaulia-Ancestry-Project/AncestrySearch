@@ -4,6 +4,18 @@ A sync file moves one person's own records between that person's devices, and do
 anyone else and the app never uploads it: the user saves or shares it themselves (Drive folder, share sheet, download). Code: `site/mycrosses/js/sync/`.
 The data model is in `docs/hybridizer-data-model.md`.
 
+## How a file travels (the bytes are the same on every route)
+The format does not depend on the route. A file can be: saved or downloaded; shared from the app's Share button (named `<name>.zip.txt` and typed text/plain, because Android Chrome only shares
+text types: the importer checks the content, not the name); received through the Web Share Target (installed app, Android: the service worker keeps it and the Sync page previews it); put in a shared
+folder (each device writes only `my-hybridizer-<first 8 characters of its device id>.zip` and reads the others'); or sent over a direct link. In every case the receiver reads the file, shows the
+preview and imports only when the person chooses Import.
+
+**Direct link framing** (`js/sync/transfer.js`): a text message `{"t":"file","v":1,"name":...,"size":N}`, then binary messages of at most 64 KB, then `{"t":"end","size":N}`; `{"t":"cancel"}` stops a
+transfer, `{"t":"ready"}` is sent by each side once its person confirmed the check number (nothing is sent before both did), `{"t":"bye"}` closes. Unknown message types are ignored. The receiver refuses a
+file whose announced size is negative or above 1 GB, data before a header, more data than announced, and an end with fewer bytes than announced. The pairing code is `HYB1:` followed by
+`{"type":"offer"|"answer","sdp":"..."}` (a WebRTC session description, about 600 to 800 characters); both sides show a six-digit check number derived from the two certificate fingerprints
+(`js/sync/pairing.js`).
+
 ## Contents of the zip
 
 | entry | what |

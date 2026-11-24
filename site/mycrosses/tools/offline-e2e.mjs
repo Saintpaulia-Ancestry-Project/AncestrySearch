@@ -1,5 +1,5 @@
 // The service worker and the offline copy, in headless Edge against a small web server of our own (so the network can really be switched off).
-import { spawn } from "node:child_process"; import http from "node:http"; import { createReadStream, statSync, cpSync, existsSync, appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process"; import http from "node:http"; import { createReadStream, statSync, cpSync, existsSync, appendFileSync, mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { extname, resolve, dirname, join } from "node:path"; import { fileURLToPath } from "node:url"; import { tmpdir } from "node:os";
 const port = "9395", WEB = 8790, base = `http://127.0.0.1:${WEB}/mycrosses/index.html`;
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; const dir = mkdtempSync(join(tmpdir(), "edge-o-"));
@@ -43,6 +43,7 @@ const online = () => new Promise((r) => { server = makeServer(); server.listen(W
 const offline = () => new Promise((r) => { server.closeAllConnections(); server.close(r); });
 await online();
 
+const EXPECTED = JSON.parse(readFileSync(join(SITE, "mycrosses/precache.json"), "utf8")).files.length;          // everything the worker is meant to store
 const shellKeys = () => ev("(async()=>(await (await caches.open('hybridizer-shell-v1')).keys()).map(r=>new URL(r.url).pathname))()");
 const swInfo = () => ev("(async()=>{const r=await navigator.serviceWorker.getRegistrations(); return {regs:r.length, controlled:!!navigator.serviceWorker.controller}})()");
 const home = () => until("document.querySelector('h1')?.textContent==='Home'", 20000);
@@ -52,10 +53,11 @@ const DBSEL = "select[aria-label=\"Official database on this device\"]";
 
 await send("Page.navigate", { url: base });
 check("the app opens online", await home());
-check("the worker registers and, once active, stores the whole app (the precache list)", await until("(async()=>{const k=await caches.keys(); if(!k.includes('hybridizer-shell-v1')) return false; return (await (await caches.open('hybridizer-shell-v1')).keys()).length>=50})()", 30000), String((await shellKeys()).length));
+check("the worker registers and, once active, stores the whole app (the precache list)", await until(`(async()=>{const k=await caches.keys(); if(!k.includes('hybridizer-shell-v1')) return false; return (await (await caches.open('hybridizer-shell-v1')).keys()).length>=${EXPECTED}})()`, 30000), String((await shellKeys()).length));
 const keys = await shellKeys();
 check("it stored index.html, the code, the styles, the manifest, sql.js and its wasm, and the graph libraries", ["/mycrosses/index.html", "/mycrosses/js/app/main.js", "/mycrosses/css/app.css", "/mycrosses/manifest.webmanifest", "/vendor/sql-wasm.js", "/vendor/sql-wasm.wasm", "/vendor/cytoscape.min.js"].every((p) => keys.includes(p)), JSON.stringify(keys.slice(0, 5)));
 check("test pages, tools and the worker itself are not stored", !keys.some((p) => /\/(tools|test)\//.test(p) || p.endsWith("/sw.js")));
+await ev("navigator.serviceWorker.ready.then(() => 1)");          // the worker must be ACTIVE before a reload can be under its control
 await reload(); await home();
 check("after a reload the worker answers for the page", (await swInfo()).controlled === true, JSON.stringify(await swInfo()));
 

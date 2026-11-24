@@ -9,6 +9,7 @@
   "icons/logo.png",
   "index.html",
   "js/app/dom.js",
+  "js/app/folder.js",
   "js/app/lineage.js",
   "js/app/main.js",
   "js/app/official.js",
@@ -16,6 +17,7 @@
   "js/app/palettes.js",
   "js/app/photos.js",
   "js/app/picker.js",
+  "js/app/qr.js",
   "js/app/sheet-model.js",
   "js/app/snapshots.js",
   "js/app/sw-rules.js",
@@ -27,6 +29,8 @@
   "js/app/views/seedling.js",
   "js/app/views/settings.js",
   "js/app/views/sheet.js",
+  "js/app/views/sync-folder.js",
+  "js/app/views/sync-link.js",
   "js/app/views/sync.js",
   "js/app/views/trash.js",
   "js/core/adapters/idb.js",
@@ -44,13 +48,17 @@
   "js/sync/format.js",
   "js/sync/import.js",
   "js/sync/merge.js",
+  "js/sync/pairing.js",
   "js/sync/restore.js",
+  "js/sync/transfer.js",
   "js/sync/zip.js",
   "manifest.webmanifest",
   "../vendor/sql-wasm.js",
   "../vendor/sql-wasm.wasm",
   "../vendor/cytoscape.min.js",
   "../vendor/dagre.min.js",
-  "../vendor/cytoscape-dagre.js"
+  "../vendor/cytoscape-dagre.js",
+  "../vendor/qrcode.min.js",
+  "../vendor/jsQR.js"
  ]
 }

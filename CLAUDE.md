@@ -390,12 +390,12 @@ request and in photo permissions; the Hybridizer app (site/mycrosses) users' own
 1. User review of the prototype; decide look/feel and extra filters.
 2. Local mode: REPLACED by the separate PWA "Saintpaulia Hybridizer" (site/mycrosses/, IndexedDB + in-memory sql.js, per-field sync zip); planning in
    notes/my-crosses-plan.md; the app is live at /mycrosses/ (data layer, sync file, Home, crosses, seedlings, parent picker, editable spreadsheet, restore from backup;
-   docs/hybridizer-data-model.md). Tests: `node --test site/mycrosses/test/` (107) and `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`
+   docs/hybridizer-data-model.md). Tests: `node --test site/mycrosses/test/` (114) and `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`
    (headless Edge; Node is at C:\Program Files\nodejs, not on the shell PATH). Spreadsheet FINISHED 2026-11-24 (range selection, trait editing, deleting rows, toolbar/large screens). Lineage graph + Family view DONE 2026-11-24 (js/app/lineage.js,
    views/lineage.js, sheet Family mode). Stale-snapshot refresh DONE 2026-11-24 (js/app/snapshots.js; Home
    offers a database update and renamed parents). Service worker/offline copy/install DONE 2026-11-24 (sw.js, offline.js; regenerate site/mycrosses/precache.json with scripts/make_precache.py when a
-   file is added or removed). STILL TO DO, in this order:
-   8-digit pairing (Web Share Target is DONE 2026-11-24: manifest share_target + sw.js + Sync page) (list: end of notes/my-crosses-plan.md). The official database now ships an `id_redirects` table (old id -> current id) for saved references.
+   file is added or removed). The planned Hybridizer list is COMPLETE: Web Share Target, the shared folder (Route A) and the direct link with a QR code (Route B) are DONE 2026-11-24 (views/sync-folder.js,
+   views/sync-link.js, js/sync/transfer.js + pairing.js); 8-digit pairing is DROPPED (it needs a server). Open ideas are listed at the end of each section of notes/my-crosses-plan.md. The official database now ships an `id_redirects` table (old id -> current id) for saved references.
 3. Deploy to GitHub Pages: DONE (the workflow has two jobs, build and deploy; if a deploy fails, see 'Home page and live deploy' in notes/my-crosses-plan.md); images via jsDelivr.
 
 ## MVL supplements 1964-2002: FROZEN (plan: notes/freeze-plan.md; history: notes/mvl-supplements-plan.md, mvl-supplements-recent-plan.md)

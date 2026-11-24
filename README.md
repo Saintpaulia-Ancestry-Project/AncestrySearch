@@ -10,6 +10,20 @@ The site is a static web page. The database (SQLite) runs in the browser with
 [Cytoscape.js](https://js.cytoscape.org/). All libraries are included in `site/vendor/`, so the site
 also works offline.
 
+## Saintpaulia Hybridizer (a separate app for your own crosses)
+
+`site/mycrosses/` is a second app in the same site, for hybridizers: record your own crosses and seedlings (parents, dates, photos, traits,
+status), see them in an editable spreadsheet and a lineage graph joined to the official ancestry, and keep several devices in step. Your records
+stay on your device (in the browser's storage); the app has no accounts and talks to no server. It works offline and can be installed from the
+browser. Devices exchange a plain zip file by saving or sharing it, through the phone's Share menu, through a shared folder, or over a direct
+link between two devices on the same Wi-Fi (scan a QR code). Details: `docs/hybridizer-data-model.md`, `docs/sync-format.md` and the working
+notes in `notes/my-crosses-plan.md`.
+
+Tests (Node 20 or newer; no packages): `node --test site/mycrosses/test/`, and the browser checks with headless Edge:
+`node site/mycrosses/tools/<name>-e2e.mjs <folder for screenshots>` (with `python scripts/serve.py --port 8765 --no-browser` running; `offline`,
+`share` and `sync-routes` start what they need). When a file is added to or removed from `site/mycrosses/`, run `python scripts/make_precache.py`
+(the list of files the app stores for offline use).
+
 ## Run it on your own computer
 
 You need Python 3 (no extra packages).
@@ -66,7 +80,7 @@ and are served through the jsDelivr CDN. This repository keeps only the list of 
 ## Deployment
 
 Every push to `main` rebuilds and validates the database, then publishes `site/` to GitHub Pages
-(`.github/workflows/pages.yml`).
+(`.github/workflows/pages.yml`: a build job, then a deploy job). Before pushing, see "Before every push to main" in `CLAUDE.md`.
 
 ## Sources and credits
 
@@ -75,6 +89,7 @@ Every push to `main` rebuilds and validates the database, then publishes `site/`
 - African Violet Society of America ([AVSA](https://www.avsa.org)) registration data and Master List
   supplements, 2010 to 2019.
 - Site icon: illustration by brgfx (Magnific free vectors).
+- Libraries in `site/vendor/`: sql.js, Cytoscape.js with dagre, qrcode-generator (MIT) and jsQR (Apache-2.0) for the Hybridizer's pairing code.
 
 ## License
 

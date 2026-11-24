@@ -142,3 +142,6 @@ a.plink { text-decoration: none; margin-left: .2rem; }
 .__________cytoscape_container { position: relative; }
 [hidden] { display: none !important; }
 .familybar { margin: .4rem 0; }
+.linksec .row, .foldersec .row { margin: .4rem 0; } .qrcanvas { display: block; width: 100%; max-width: 460px; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin: .5rem 0; }
+.scanvideo { width: 100%; max-width: 460px; border-radius: 8px; background: #000; } .linksec textarea { width: 100%; max-width: 38rem; font-family: ui-monospace, monospace; font-size: .8rem; }
+.checknum { font-size: 2.4rem; font-weight: 700; letter-spacing: .15em; margin: .3rem 0 .6rem; } .linkprogress progress { width: 100%; max-width: 30rem; display: block; margin: .3rem 0; }
