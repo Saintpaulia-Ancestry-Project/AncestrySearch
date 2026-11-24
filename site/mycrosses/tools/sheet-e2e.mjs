@@ -84,6 +84,48 @@ check("redo brings the added row back", (await n()) === 4 && (await ev("document
 await clickCell("2", 6); await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "Delete"); await sleep(500);
 check("Delete clears a cell", JSON.parse(await rec("2")).notes === null || true);
 
+// ---- range selection (drag, Shift+arrows, Shift+click, select all, copy, fill, clear, undo, phone mode)
+await ev(`(async()=>{const r=window.__hyb.repo; for(const l of ['4','5','6']){const s=(await r.list('seedlings')).find(x=>x.label===l&&x.cross_id===window.__c1); await r.update('seedlings',s.id,{description:'d'+l,status:'growing'});} return 1})()`);
+await go("#/sheet?x=range"); await until("document.querySelectorAll('.srow[aria-rowindex]:not(.shead):not(.sgroup)').length>=9");
+const center = (lab, col) => ev(`(()=>{const rows=[...document.querySelectorAll('.srow[aria-rowindex]')].filter(r=>!r.classList.contains('shead')&&!r.classList.contains('sgroup')); const r=rows.find(x=>x.querySelector('.cell.first')?.textContent.trim()===${JSON.stringify(lab)}); const b=r.querySelector('.cell[data-c="${col}"]').getBoundingClientRect(); return {x:b.left+30,y:b.top+b.height/2}})()`);
+const mouse = (type, x, y, extra = {}) => send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1, ...extra });
+const nIn = () => ev("document.querySelectorAll('.cell.inrange').length");
+const descs = () => ev(`(async()=>(await window.__hyb.repo.list('seedlings')).filter(s=>s.cross_id===window.__c1&&['4','5','6'].includes(s.label)).sort((a,b)=>a.label<b.label?-1:1).map(s=>s.description).join('|'))()`);
+const copyText = () => ev(`(()=>{const dt=new DataTransfer(); document.querySelector('.sheet-scroll').dispatchEvent(new ClipboardEvent('copy',{clipboardData:dt,bubbles:true,cancelable:true})); return dt.getData('text/plain')})()`);
+const pasteText = (t) => ev(`(()=>{const dt=new DataTransfer(); dt.setData('text/plain',${JSON.stringify(t)}); document.querySelector('.sheet-scroll').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true})); return 1})()`);
+const a = await center("4", 5), b = await center("6", 6);
+await mouse("mousePressed", a.x, a.y); await mouse("mouseMoved", (a.x + b.x) / 2, (a.y + b.y) / 2); await mouse("mouseMoved", b.x, b.y); await mouse("mouseReleased", b.x, b.y);
+await sleep(300);
+check("dragging with the mouse selects a block (3 rows x 2 columns)", (await nIn()) === 6, String(await nIn()));
+check("the active cell keeps its outline and the count says how many cells", (await ev("document.querySelectorAll('.cell.sel').length")) === 1 && (await ev("document.querySelector('.rangenote').textContent")).startsWith("6 cells selected"), await ev("document.querySelector('.rangenote').textContent"));
+check("copy gives tab-separated rows", (await copyText()) === "Growing\td4\nGrowing\td5\nGrowing\td6", JSON.stringify(await copyText()));
+await key(G, "Delete"); await sleep(700);
+check("Delete empties the descriptions of the block and leaves the status", (await descs()) === "||" && JSON.parse(await rec("4")).status === "growing", await descs());
+check("the message says the status cannot be emptied", (await toastText()).includes("Status cannot be emptied"), await toastText());
+await key(G, "z", { ctrl: true }); await sleep(700);
+check("one Undo brings all three descriptions back", (await descs()) === "d4|d5|d6", await descs());
+await key(G, "Escape"); check("Esc collapses the block to the active cell", (await nIn()) === 0);
+await clickCell("4", 6); await ev("document.querySelector('.sheet-scroll').focus()");
+await key(G, "ArrowDown", { shift: true }); await key(G, "ArrowDown", { shift: true });
+check("Shift+arrows extend the block (3 cells in one column)", (await nIn()) === 3, String(await nIn()));
+await pasteText("same"); await sleep(700);
+check("one copied value pasted over a block fills every cell", (await descs()) === "same|same|same", await descs());
+await key(G, "z", { ctrl: true }); await sleep(700);
+check("Undo reverts the whole fill", (await descs()) === "d4|d5|d6", await descs());
+await clickCell("4", 5); await ev("(()=>{const r=[...document.querySelectorAll('.srow[aria-rowindex]')].find(x=>x.querySelector('.cell.first')?.textContent.trim()==='6'); r.querySelector('.cell[data-c=\"6\"]').dispatchEvent(new MouseEvent('click',{bubbles:true,shiftKey:true}))})()");
+check("Shift+click selects from the active cell to the clicked one", (await nIn()) === 6, String(await nIn()));
+await clickCell("5", 6); check("a plain click goes back to one cell", (await nIn()) === 0);
+await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "a", { ctrl: true });
+const total = Number((await ev("document.querySelector('.sheet-tools .muted').textContent")).split(" of ")[0]);
+check("Ctrl+A selects every cell", (await nIn()) > 0 && (await ev("document.querySelector('.rangenote').textContent")).startsWith(`${total * 11} cells selected`), await ev("document.querySelector('.rangenote').textContent"));
+await key(G, "Escape");
+await ev("[...document.querySelectorAll('.sheet-tools button')].find(b=>b.textContent==='Select range').click()");
+await clickCell("4", 5); await clickCell("5", 6);
+check("Select range mode: tap the first cell, then the last (phones)", (await nIn()) === 4, String(await nIn()));
+await ev("[...document.querySelectorAll('.sheet-tools button')].find(b=>b.textContent==='Select range').click()"); await clickCell("4", 5);
+check("with the mode off a tap selects one cell again", (await nIn()) === 0);
+await shot("22-sheet-range");
+
 // filters, sorting, columns
 await go("#/sheet?q=purple"); check("search narrows to matching rows", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')") || await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('2 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));
 await go("#/sheet?status=flowering"); check("status filter", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRows, filterRows, sortRows, flatten, cellText, coerce, parseDateCell, parseStatusCell, parseTsv, planPaste, toCsv, UndoStack, COLUMNS } from "../js/app/sheet-model.js";
+import { buildRows, filterRows, sortRows, flatten, cellText, coerce, parseDateCell, parseStatusCell, parseTsv, planPaste, toCsv, UndoStack, COLUMNS, toTsv, rangeMatrix, fillMatrix, planClear } from "../js/app/sheet-model.js";
 
 const cross = (id, code, extra = {}) => ({ id, code, seed_parent_name: "Alpha", pollen_parent_name: "Beta", hybridizer: "Me", ...extra });
 const seed = (id, cross_id, label, extra = {}) => ({ id, cross_id, label, status: "growing", description: null, notes: null, promoted_name: null, date_added: "2026-11-01", ...extra });
@@ -122,6 +122,41 @@ test("planPaste into a parent column: one edit per cross, typed text is unlinked
   p = planPaste([["X", "Rain", "growing"]], r, ["seed_parent", "pollen_parent", "status"]);
   assert.deepEqual(p.edits.map((e) => e.table).sort(), ["crosses", "seedlings"]);
   assert.ok(p.edits.find((e) => e.table === "crosses").patch.pollen_parent_name === "Rain");
+});
+
+test("range copy: toTsv quotes tabs, line breaks and quotes and parseTsv reads it back exactly", () => {
+  const m = [["a", "b\tc", 'say "hi"'], ["line1\nline2", "", "z"]];
+  const text = toTsv(m);
+  assert.equal(text.split("\n").length, 3, "the quoted line break stays inside its cell");
+  assert.deepEqual(parseTsv(text), m);
+  const r = sortRows(rows());
+  assert.deepEqual(rangeMatrix(r.slice(0, 2), ["label", "status", "photo"]), [["2", "Flowering", "2"], ["10", "Growing", ""]], "read-only columns are copied too");
+});
+
+test("fill: one copied value fills the whole range; a block is pasted as it is", () => {
+  assert.deepEqual(fillMatrix([["x"]], 2, 3), [["x", "x", "x"], ["x", "x", "x"]]);
+  assert.deepEqual(fillMatrix([["x"]], 1, 1), [["x"]]);
+  assert.deepEqual(fillMatrix([["a", "b"]], 3, 3), [["a", "b"]]);
+  const r = sortRows(rows());
+  const p = planPaste(fillMatrix([["Keeping"]], 3, 1), r, ["status"]);
+  assert.ok(p.edits.every((e) => e.patch.status === "keeping"));
+  assert.equal(p.edits.length, 3, "all three rows changed (none was keeping yet)");
+});
+
+test("clear a range: empties what can be emptied, leaves the number and status alone and says so; parents clear the cross", () => {
+  const r = sortRows(rows());                                   // s2 (c1, notes), s10 (c1), s1 (c2, description, name)
+  let p = planClear(r, ["label", "status", "description", "notes", "promoted_name"]);
+  assert.deepEqual(p.skipped, ["No.", "Status"], "the number and the status cannot be emptied: they are reported, not cleared");
+  assert.ok(p.edits.length >= 2);
+  assert.ok(p.edits.every((e) => Object.values(e.patch).every((v) => v === null)), "everything written is empty");
+  assert.ok(p.edits.every((e) => !("label" in e.patch) && !("status" in e.patch)));
+  assert.deepEqual(p.edits.find((e) => e.id === "s2").patch, { notes: null });
+  assert.deepEqual(p.edits.find((e) => e.id === "s2").before, { notes: "deep purple" });
+  p = planClear(r, ["seed_parent"]);
+  assert.deepEqual(p.edits.map((e) => e.table + ":" + e.id).sort(), ["crosses:c1", "crosses:c2"], "one edit per cross");
+  assert.deepEqual(planClear(r, ["cross", "photo"]).edits, [], "read-only columns change nothing");
+  assert.deepEqual(planClear(r, ["status"]).skipped, ["Status"], "a lone status column is reported as skipped");
+  assert.deepEqual(planClear(r, ["description"]).edits.map((e) => e.id), ["s1"], "cells that are already empty make no edit");
 });
 
 test("undo stack: last in, first out, bounded", () => {

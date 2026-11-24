@@ -182,6 +182,33 @@ export function planPaste(matrix, rowsFrom, colIds) {
   return { edits, errors, skippedRows: Math.max(0, usable.length - rowsUsed), skippedCols };
 }
 
+// ---------------------------------------------------------------- ranges: copy, fill, clear
+/** Cells as tab-separated text, the way spreadsheets copy them: a cell holding a tab, line break or quote goes in "quotes" (parseTsv reads it back). */
+export function toTsv(matrix) {
+  const cell = (v) => { const s = String(v ?? ""); return /[\t\r\n"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return matrix.map((r) => r.map(cell).join("\t")).join("\n");
+}
+
+/** The text of a block of rows and columns (read-only columns included: copying never changes anything). */
+export const rangeMatrix = (rows, colIds) => rows.map((row) => colIds.map((id) => cellText(row, id)));
+
+/** One copied value pasted over a bigger range fills the whole range (as spreadsheets do); anything else is pasted as it is. */
+export function fillMatrix(matrix, nRows, nCols) {
+  if (matrix.length === 1 && matrix[0].length === 1 && (nRows > 1 || nCols > 1)) return Array.from({ length: nRows }, () => Array(nCols).fill(matrix[0][0]));
+  return matrix;
+}
+
+/** A column whose cells can be emptied: editable, not required (the number) and not the status (a seedling always has one). */
+export const isClearable = (col) => isEditable(col) && !col.required && col.kind !== "status";
+
+/** What clearing a range would change. Same shape as planPaste; skipped = the names of the columns that cannot be emptied (and were left alone). */
+export function planClear(rows, colIds) {
+  const ok = colIds.filter((id) => isClearable(colById(id)));
+  const skipped = colIds.filter((id) => !ok.includes(id) && isEditable(colById(id))).map((id) => colById(id).title);
+  const plan = ok.length ? planPaste(rows.map(() => ok.map(() => "")), rows, ok) : { edits: [], errors: [] };
+  return { edits: plan.edits, errors: plan.errors, skipped };
+}
+
 // ---------------------------------------------------------------- CSV export
 const csvCell = (v) => {
   let s = String(v ?? "");

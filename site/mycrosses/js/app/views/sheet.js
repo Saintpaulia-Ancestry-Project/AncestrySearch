@@ -7,7 +7,7 @@ import { preparePhoto } from "../photos.js";
 import { parentPicker } from "../picker.js";
 import { refKind } from "../../core/ids.js";
 import { compareLabels } from "../../core/codes.js";
-import { COLUMNS, COLUMN_IDS, buildRows, filterRows, sortRows, flatten, cellText, coerce, parseTsv, planPaste, toCsv, UndoStack, crossLabel, isEditable } from "../sheet-model.js";
+import { COLUMNS, COLUMN_IDS, buildRows, filterRows, sortRows, flatten, cellText, coerce, parseTsv, planPaste, toCsv, UndoStack, crossLabel, isEditable, toTsv, rangeMatrix, fillMatrix, planClear } from "../sheet-model.js";
 
 const COLS_KEY = "hybridizer-sheet-cols";
 const OPEN_W = 64;
@@ -55,13 +55,17 @@ export async function sheetPage(app, parts, query) {
   const undo = new UndoStack(200), redo = new UndoStack(200);
   const undoBtn = h("button", { class: "secondary", disabled: true, onclick: () => doUndo() }, "Undo");
   const redoBtn = h("button", { class: "secondary", disabled: true, onclick: () => doRedo() }, "Redo");
+  const rangeBtn = h("button", { class: "secondary", "aria-pressed": "false", title: "Tap the first cell, then the last cell, to select the block between them", onclick: () => { extendMode = !extendMode; anchorSet = false; rangeBtn.setAttribute("aria-pressed", String(extendMode)); rangeBtn.classList.toggle("on", extendMode); toast(extendMode ? "Select range is on: tap the first cell, then the last cell." : "Select range is off."); } }, "Select range");
   const count = h("span", { class: "muted", role: "status" });
+  const rangeNote = h("p", { class: "muted small rangenote", role: "status" });          // its own line of fixed height: the grid must not move under the pointer while dragging
   const addCross = h("select", { "aria-label": "Add a seedling to this cross" }, ...crosses.map((c) => h("option", { value: c.id, selected: c.id === (st.cross || crosses[crosses.length - 1].id) }, crossLabel(c))));
-  const tools = h("div", { class: "row sheet-tools" }, chooser, undoBtn, redoBtn,
+  const tools = h("div", { class: "row sheet-tools" }, chooser, undoBtn, redoBtn, rangeBtn,
     h("button", { class: "secondary", onclick: exportCsv }, "Export CSV"),
     h("span", { class: "row" }, addCross, h("button", { onclick: () => addRow() }, "Add seedling")), count);
   root.append(tools);
-  root.append(h("p", { class: "muted small" }, "Click a cell and type to change it. Enter and Tab move on, Esc cancels, Delete clears. Paste a block copied from a spreadsheet to fill several cells. Ctrl+Z undoes."));
+  root.append(h("p", { class: "muted small" }, "Click a cell and type to change it. Enter and Tab move on, Esc cancels, Delete clears. Drag, or hold Shift and use the arrows or click, to select a block of cells (on a phone use Select range): then copy it, press Delete to empty it, or paste to fill it. Paste a block copied from a spreadsheet to fill several cells. Ctrl+Z undoes."));
+
+  root.append(rangeNote);
 
   // ---------------------------------------------------------------- the grid
   const colsAll = [...visCols.map((c) => c.width), OPEN_W], template = colsAll.map((w) => w + "px").join(" "), totalW = colsAll.reduce((a, b) => a + b, 0);
@@ -80,10 +84,21 @@ export async function sheetPage(app, parts, query) {
   inner.append(head, body); scroll.append(inner); root.append(scroll);
 
   const first = items.find((i) => i.type === "row");
-  let sel = { id: first ? first.row.id : null, col: 0 }, editing = null, busy = false, lastPointer = "mouse", lastFirst = -1, lastLast = -1;
+  let sel = { id: first ? first.row.id : null, col: 0 }, ext = null, curRect = null, extendMode = false, anchorSet = false, drag = null, justDragged = false, editing = null, busy = false, lastPointer = "mouse", lastFirst = -1, lastLast = -1;
   const urlCache = new Map();
   const selIndex = () => (sel.id !== null && rowIndex.has(sel.id) ? rowIndex.get(sel.id) : -1);
   const cellId = (i, ci) => `${gid}-${i}-${ci}`;
+  /** The selected block (null for a single cell): item indexes of its first and last row, and its first and last column. */
+  function rect() {
+    if (!ext) return null;
+    const a = selIndex(), b = rowIndex.has(ext.id) ? rowIndex.get(ext.id) : -1;
+    if (a < 0 || b < 0) return null;
+    const r0 = Math.min(a, b), r1 = Math.max(a, b), c0 = Math.min(sel.col, ext.col), c1 = Math.max(sel.col, ext.col);
+    return r0 === r1 && c0 === c1 ? null : { r0, r1, c0, c1 };
+  }
+  const rangeRows = (rt) => items.slice(rt.r0, rt.r1 + 1).filter((x) => x.type === "row").map((x) => x.row);
+  const rangeCols = (rt) => visCols.slice(rt.c0, rt.c1 + 1);
+  const cellsIn = (rt) => rangeRows(rt).length * (rt.c1 - rt.c0 + 1);
 
   function thumbImg(p) {
     const img = h("img", { class: "thumb sm", alt: "" }), sha = p.thumb_sha256 || p.sha256;
@@ -110,6 +125,8 @@ export async function sheetPage(app, parts, query) {
     }
   }
 
+  const inRange = (i, ci) => !!curRect && i >= curRect.r0 && i <= curRect.r1 && ci >= curRect.c0 && ci <= curRect.c1;
+
   function rowEl(i) {
     const it = items[i], el = h("div", { class: "srow", role: "row", "aria-rowindex": String(i + 2) });
     el.style.gridTemplateColumns = template; el.style.height = ROW_H + "px";
@@ -120,7 +137,7 @@ export async function sheetPage(app, parts, query) {
     }
     const row = it.row, isSelRow = row.id === sel.id;
     visCols.forEach((col, ci) => {
-      const cell = h("div", { class: "cell k-" + col.kind + (ci === 0 ? " first" : "") + (isSelRow && sel.col === ci ? " sel" : "") + (isEditable(col) ? " editable" : ""), role: "gridcell", id: cellId(i, ci), "aria-colindex": String(ci + 1), "aria-selected": String(isSelRow && sel.col === ci), "data-r": row.id, "data-c": String(ci) }, ...cellContent(row, col));
+      const cell = h("div", { class: "cell k-" + col.kind + (ci === 0 ? " first" : "") + (isSelRow && sel.col === ci ? " sel" : "") + (inRange(i, ci) ? " inrange" : "") + (isEditable(col) ? " editable" : ""), role: "gridcell", id: cellId(i, ci), "aria-colindex": String(ci + 1), "aria-selected": String((isSelRow && sel.col === ci) || inRange(i, ci)), "data-r": row.id, "data-c": String(ci) }, ...cellContent(row, col));
       if (col.kind === "text" || col.kind === "traits" || col.kind === "parent") cell.title = cellText(row, col.id);
       el.append(cell);
     });
@@ -133,27 +150,28 @@ export async function sheetPage(app, parts, query) {
     const viewH = scroll.clientHeight || 600, top = Math.max(0, scroll.scrollTop - HEAD_H);
     const firstI = Math.max(0, Math.floor(top / ROW_H) - OVERSCAN), lastI = Math.min(items.length, firstI + Math.ceil(viewH / ROW_H) + OVERSCAN * 2);
     if (!force && firstI === lastFirst && lastI === lastLast) return;
-    lastFirst = firstI; lastLast = lastI;
+    lastFirst = firstI; lastLast = lastI; curRect = rect();
     body.style.paddingTop = firstI * ROW_H + "px"; body.style.paddingBottom = (items.length - lastI) * ROW_H + "px";
     const frag = document.createDocumentFragment();
     for (let i = firstI; i < lastI; i++) frag.append(rowEl(i));
     body.replaceChildren(frag);
     const si = selIndex(); scroll.setAttribute("aria-activedescendant", si >= 0 ? cellId(si, sel.col) : "");
     count.textContent = `${rowIndex.size} of ${all.length} seedling${all.length === 1 ? "" : "s"}`;
+    rangeNote.textContent = curRect ? `${cellsIn(curRect)} cells selected. Ctrl+C copies them, Delete empties them, Esc selects one cell.` : "";
     undoBtn.disabled = !undo.size; redoBtn.disabled = !redo.size;
     undoBtn.textContent = undo.size ? "Undo: " + undo.peek().label : "Undo"; redoBtn.textContent = redo.size ? "Redo: " + redo.peek().label : "Redo";
   }
   const refresh = () => renderWindow(true);
 
-  function ensureVisible(i) {
+  function ensureVisible(i, col = sel.col) {
     const rowTop = HEAD_H + i * ROW_H, viewH = scroll.clientHeight;
     if (rowTop < scroll.scrollTop + HEAD_H) scroll.scrollTop = rowTop - HEAD_H;
     else if (rowTop + ROW_H > scroll.scrollTop + viewH) scroll.scrollTop = rowTop + ROW_H - viewH;
     refresh();
-    const el = document.getElementById(cellId(i, sel.col)); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const el = document.getElementById(cellId(i, col)); if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
-  function select(id, col) { sel = { id, col: Math.max(0, Math.min(visCols.length - 1, col)) }; const i = selIndex(); if (i >= 0) ensureVisible(i); }
+  function select(id, col) { ext = null; sel = { id, col: Math.max(0, Math.min(visCols.length - 1, col)) }; const i = selIndex(); if (i >= 0) ensureVisible(i); }
   function stepRow(from, dir) { let i = from + dir; while (i >= 0 && i < items.length && items[i].type !== "row") i += dir; return i >= 0 && i < items.length ? i : -1; }
   function move(dr, dc) {
     let i = selIndex(), c = sel.col + dc;
@@ -162,6 +180,14 @@ export async function sheetPage(app, parts, query) {
     if (c >= visCols.length) { const n = stepRow(i, 1); if (n >= 0) { i = n; c = 0; } else c = visCols.length - 1; }
     if (c < 0) { const n = stepRow(i, -1); if (n >= 0) { i = n; c = visCols.length - 1; } else c = 0; }
     select(items[i].row.id, c);
+  }
+
+  /** Shift+arrow: move the far corner of the selected block (the active cell stays where it was). */
+  function extend(dr, dc) {
+    const base = ext || sel, i0 = rowIndex.get(base.id); if (i0 === undefined) return;
+    let i = i0; if (dr) { const n = stepRow(i, dr); if (n >= 0) i = n; }
+    ext = { id: items[i].row.id, col: Math.max(0, Math.min(visCols.length - 1, base.col + dc)) };
+    ensureVisible(i, ext.col);
   }
 
   // ---------------------------------------------------------------- editing
@@ -287,7 +313,21 @@ export async function sheetPage(app, parts, query) {
     refresh();
   }
 
-  async function applyEdits(list, key) {                     // key: "patch" (forward) or "before" (undo)
+  /** Delete with a block selected: empty every cell that can be emptied (the number and status cannot), as one undoable step. */
+  async function clearRange(rt) {
+    if (busy) return;
+    const plan = planClear(rangeRows(rt), rangeCols(rt).map((c) => c.id));
+    const left = plan.skipped.length ? ` ${plan.skipped.join(" and ")} cannot be emptied, so ${plan.skipped.length > 1 ? "they were" : "it was"} left as ${plan.skipped.length > 1 ? "they were" : "it was"}.` : "";
+    if (plan.errors.length) return toast(`Nothing cleared. ${plan.errors.slice(0, 3).join(" ")}`, true);
+    if (!plan.edits.length) return toast("Nothing to clear: those cells are already empty." + left);
+    busy = true;
+    try { await applyEdits(plan.edits, "patch"); undo.push({ type: "group", edits: plan.edits, label: `clear ${plan.edits.length} record${plan.edits.length === 1 ? "" : "s"}` }); redo.clear(); }
+    catch (ex) { toast(msgOf(ex), true); busy = false; return refresh(); } finally { busy = false; }
+    refresh();
+    toast(`Cleared cells in ${plan.edits.length} record${plan.edits.length === 1 ? "" : "s"}.${left}`, false, { label: "Undo", onclick: () => doUndo() });
+  }
+
+  async function applyEdits(list, key) {                    // key: "patch" (forward) or "before" (undo)
     const rows = byId();
     for (const ed of key === "before" ? [...list].reverse() : list) {
       if (ed.table === "crosses") { const res = await repo.update("crosses", ed.id, ed[key]); setCross(res.record); continue; }
@@ -327,9 +367,11 @@ export async function sheetPage(app, parts, query) {
   scroll.addEventListener("paste", async (e) => {
     if (editing || busy) return;
     e.preventDefault();
-    const i = selIndex(); if (i < 0) return;
+    const rt = rect(), i = rt ? rt.r0 : selIndex(), col0 = rt ? rt.c0 : sel.col; if (i < 0) return;
     const text = e.clipboardData ? e.clipboardData.getData("text/plain") : "";
-    const plan = planPaste(parseTsv(text), items.slice(i).filter((x) => x.type === "row").map((x) => x.row), visCols.slice(sel.col).map((c) => c.id));
+    let matrix = parseTsv(text);
+    if (rt) matrix = fillMatrix(matrix, rangeRows(rt).length, rt.c1 - rt.c0 + 1);          // one copied value fills the whole block
+    const plan = planPaste(matrix, items.slice(i).filter((x) => x.type === "row").map((x) => x.row), visCols.slice(col0).map((c) => c.id));
     if (plan.errors.length) return toast(`Nothing pasted. ${plan.errors.slice(0, 3).join(" ")}${plan.errors.length > 3 ? ` (and ${plan.errors.length - 3} more)` : ""}`, true);
     if (!plan.edits.length) return toast("Nothing to change: the pasted text matches what is already there.");
     busy = true;
@@ -342,7 +384,9 @@ export async function sheetPage(app, parts, query) {
   scroll.addEventListener("copy", (e) => {
     if (editing) return;
     const i = selIndex(); if (i < 0) return;
-    e.clipboardData.setData("text/plain", cellText(items[i].row, visCols[sel.col].id)); e.preventDefault();
+    const rt = rect();
+    e.clipboardData.setData("text/plain", toTsv(rt ? rangeMatrix(rangeRows(rt), rangeCols(rt).map((c) => c.id)) : [[cellText(items[i].row, visCols[sel.col].id)]])); e.preventDefault();
+    if (rt) toast(`Copied ${cellsIn(rt)} cells.`);
   });
 
   function exportCsv() {
@@ -378,14 +422,37 @@ export async function sheetPage(app, parts, query) {
 
   // ---------------------------------------------------------------- events
   scroll.addEventListener("scroll", () => { if (!scroll._raf) scroll._raf = requestAnimationFrame(() => { scroll._raf = 0; renderWindow(); }); });
-  scroll.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType || "mouse"; });
+  const cellAt = (el) => (el && el.closest ? el.closest(".cell[data-r]") : null);
+  scroll.addEventListener("pointerdown", (e) => {
+    lastPointer = e.pointerType || "mouse";
+    const cell = cellAt(e.target);
+    if (e.pointerType !== "mouse" || e.button !== 0 || e.shiftKey || editing || !cell || e.target.closest("a, button")) return;
+    drag = { id: cell.dataset.r, col: Number(cell.dataset.c), moved: false };
+  });
+  // dragging with the mouse selects a block; the pointer is captured on the first move so the drag continues over the headings and past the edges
+  scroll.addEventListener("pointermove", (e) => {
+    if (!drag || editing) return;
+    const r = scroll.getBoundingClientRect();
+    if (e.clientY > r.bottom - 28) scroll.scrollTop += 24; else if (e.clientY < r.top + HEAD_H + 28) scroll.scrollTop -= 24;
+    const cell = cellAt(document.elementFromPoint(e.clientX, e.clientY)); if (!cell) return;
+    const id = cell.dataset.r, col = Number(cell.dataset.c);
+    if (!drag.moved) { if (id === drag.id && col === drag.col) return; drag.moved = true; sel = { id: drag.id, col: drag.col }; try { scroll.setPointerCapture(e.pointerId); } catch (_) { /* the drag still works */ } scroll.focus({ preventScroll: true }); }
+    if (!ext || ext.id !== id || ext.col !== col) { ext = { id, col }; refresh(); }
+  });
+  const endDrag = () => { if (drag && drag.moved) { justDragged = true; setTimeout(() => { justDragged = false; }, 0); } drag = null; };
+  scroll.addEventListener("pointerup", endDrag); scroll.addEventListener("pointercancel", endDrag);
   scroll.addEventListener("click", (e) => {
-    if (editing) return;
-    const cell = e.target.closest && e.target.closest(".cell[data-r]");
+    if (editing || justDragged) return;
+    const cell = cellAt(e.target);
     if (!cell || e.target.closest("a, button")) return;
     const id = cell.dataset.r, ci = Number(cell.dataset.c), same = sel.id === id && sel.col === ci;
-    sel = { id, col: ci }; refresh(); scroll.focus({ preventScroll: true });
-    if (same && lastPointer === "touch") startEdit();
+    if (e.shiftKey && sel.id !== null) { ext = same ? null : { id, col: ci }; }               // Shift+click: from the active cell to this one
+    else if (extendMode) {                                                                      // phone: tap the first cell, then the last one
+      if (!anchorSet) { sel = { id, col: ci }; ext = null; anchorSet = true; }
+      else { ext = same ? null : { id, col: ci }; anchorSet = false; }
+    } else { sel = { id, col: ci }; ext = null; }
+    refresh(); scroll.focus({ preventScroll: true });
+    if (same && lastPointer === "touch" && !extendMode && !e.shiftKey) startEdit();
   });
   scroll.addEventListener("dblclick", (e) => { const cell = e.target.closest && e.target.closest(".cell[data-r]"); if (cell && !e.target.closest("a, button") && !editing) { sel = { id: cell.dataset.r, col: Number(cell.dataset.c) }; refresh(); startEdit(); } });
   scroll.addEventListener("keydown", (e) => {
@@ -393,18 +460,25 @@ export async function sheetPage(app, parts, query) {
     const mod = e.ctrlKey || e.metaKey, page = Math.max(1, Math.floor((scroll.clientHeight - HEAD_H) / ROW_H) - 1);
     if (mod && (e.key === "z" || e.key === "Z") && !e.shiftKey) { e.preventDefault(); doUndo(); return; }
     if (mod && (e.key === "y" || e.key === "Y" || ((e.key === "z" || e.key === "Z") && e.shiftKey))) { e.preventDefault(); doRedo(); return; }
+    if (mod && (e.key === "a" || e.key === "A")) {                           // select every cell
+      e.preventDefault(); const f = items.find((x) => x.type === "row"), l = [...items].reverse().find((x) => x.type === "row");
+      if (f && l) { sel = { id: f.row.id, col: 0 }; ext = { id: l.row.id, col: visCols.length - 1 }; refresh(); }
+      return;
+    }
     if (mod && e.key !== "Home" && e.key !== "End") return;                 // copy, paste and the browser's own shortcuts
+    const sh = e.shiftKey;
     switch (e.key) {
-      case "ArrowDown": e.preventDefault(); move(1, 0); break;
-      case "ArrowUp": e.preventDefault(); move(-1, 0); break;
-      case "ArrowRight": e.preventDefault(); move(0, 1); break;
-      case "ArrowLeft": e.preventDefault(); move(0, -1); break;
-      case "PageDown": e.preventDefault(); for (let k = 0; k < page; k++) move(1, 0); break;
-      case "PageUp": e.preventDefault(); for (let k = 0; k < page; k++) move(-1, 0); break;
-      case "Home": e.preventDefault(); if (mod) { const f = items.find((x) => x.type === "row"); if (f) select(f.row.id, 0); } else select(sel.id, 0); break;
-      case "End": e.preventDefault(); if (mod) { const l = [...items].reverse().find((x) => x.type === "row"); if (l) select(l.row.id, visCols.length - 1); } else select(sel.id, visCols.length - 1); break;
+      case "ArrowDown": e.preventDefault(); sh ? extend(1, 0) : move(1, 0); break;
+      case "ArrowUp": e.preventDefault(); sh ? extend(-1, 0) : move(-1, 0); break;
+      case "ArrowRight": e.preventDefault(); sh ? extend(0, 1) : move(0, 1); break;
+      case "ArrowLeft": e.preventDefault(); sh ? extend(0, -1) : move(0, -1); break;
+      case "PageDown": e.preventDefault(); for (let k = 0; k < page; k++) sh ? extend(1, 0) : move(1, 0); break;
+      case "PageUp": e.preventDefault(); for (let k = 0; k < page; k++) sh ? extend(-1, 0) : move(-1, 0); break;
+      case "Home": e.preventDefault(); if (sh && !mod) { ext = { id: (ext || sel).id, col: 0 }; refresh(); } else if (mod) { const f = items.find((x) => x.type === "row"); if (f) select(f.row.id, 0); } else select(sel.id, 0); break;
+      case "End": e.preventDefault(); if (sh && !mod) { ext = { id: (ext || sel).id, col: visCols.length - 1 }; refresh(); } else if (mod) { const l = [...items].reverse().find((x) => x.type === "row"); if (l) select(l.row.id, visCols.length - 1); } else select(sel.id, visCols.length - 1); break;
+      case "Escape": if (ext) { e.preventDefault(); ext = null; anchorSet = false; refresh(); } break;
       case "Enter": case "F2": e.preventDefault(); startEdit(); break;
-      case "Delete": case "Backspace": e.preventDefault(); clearCell(); break;
+      case "Delete": case "Backspace": e.preventDefault(); { const rt = rect(); if (rt) clearRange(rt); else clearCell(); } break;
       case "Tab": { const i = selIndex(), last = [...items].reverse().find((x) => x.type === "row"); const atEnd = !e.shiftKey && last && items[i] === last && sel.col === visCols.length - 1; const atStart = e.shiftKey && i === items.findIndex((x) => x.type === "row") && sel.col === 0; if (!atEnd && !atStart) { e.preventDefault(); move(0, e.shiftKey ? -1 : 1); } break; }
       default:
         if (e.key.length === 1 && !e.altKey) { const col = visCols[sel.col]; if (isEditable(col)) { e.preventDefault(); startEdit(e.key); } }
