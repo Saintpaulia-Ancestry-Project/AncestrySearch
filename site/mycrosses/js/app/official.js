@@ -78,7 +78,7 @@ export class OfficialDb {
 }
 
 /** What the app keeps in the user's database about a chosen official cultivar (for offline display). */
-export const snapshotOf = (r, imageBase = null) => ({ id: r.id, name: r.name, hybridizer: r.hybridizers || null, size_class: r.size_class || null, description: r.description || null, registration_no: r.registration_no ?? null, photo: r.photo || null, image_base: r.photo ? imageBase : null });
+export const snapshotOf = (r, imageBase = null, builtAt = null) => ({ id: r.id, name: r.name, hybridizer: r.hybridizers || null, size_class: r.size_class || null, description: r.description || null, registration_no: r.registration_no ?? null, photo: r.photo || null, image_base: r.photo ? imageBase : null, built_at: builtAt });
 
 /** The only place official photos may come from (the same address the security policy allows). Anything else is ignored. */
 export const IMAGE_HOST = "https://cdn.jsdelivr.net/gh/Saintpaulia-Ancestry-Project/";
@@ -94,13 +94,25 @@ export function describeCultivar(r) {
 }
 
 // ---------------------------------------------------------------- browser loader (not used by the Node tests)
+/** A token that changes when the database file changes: its ETag, or else its Last-Modified date (null when the server gives neither). */
+export const versionOf = (res) => (res.headers && (res.headers.get("etag") || res.headers.get("last-modified"))) || null;
+let readyHook = null;
+/** fn(db) runs once each time the database has been loaded, before the loader's caller gets it (the app refreshes the saved snapshots there). */
+export const onOfficialLoaded = (fn) => { readyHook = fn; };
+/** Ask the server (a HEAD request, no download) which version of the database file is online now. Rejects or gives null when offline. */
+export async function checkOfficialVersion() {
+  const res = await fetch("../avancestry.sqlite", { method: "HEAD", cache: "no-cache" });
+  return res.ok ? versionOf(res) : null;
+}
+
 let loading = null;
 function loadScript(src) {
   return new Promise((resolve, reject) => { const s = document.createElement("script"); s.src = src; s.onload = resolve; s.onerror = () => reject(new Error("Could not load " + src)); document.head.append(s); });
 }
-async function fetchBytes(url, onProgress, guess) {
+async function fetchBytes(url, onProgress, guess, meta) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
+  if (meta) meta.version = versionOf(res);
   if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
   const reader = res.body.getReader(), chunks = []; let got = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(value); got += value.length; onProgress && onProgress(got, guess); }
@@ -114,9 +126,12 @@ export function loadOfficial(onProgress) {
     loading = (async () => {
       if (!window.initSqlJs) await loadScript("../vendor/sql-wasm.js");
       const SQL = await window.initSqlJs({ locateFile: (f) => "../vendor/" + f });
-      const bytes = await fetchBytes("../avancestry.sqlite", (g, t) => loading && listeners.forEach((l) => l(g, t)), 11300000);
+      const meta = {};
+      const bytes = await fetchBytes("../avancestry.sqlite", (g, t) => loading && listeners.forEach((l) => l(g, t)), 11300000, meta);
       await new Promise((r) => setTimeout(r, 0));
-      return new OfficialDb(SQL, bytes);
+      const db = new OfficialDb(SQL, bytes); db.version = meta.version || null;
+      if (readyHook) { try { await readyHook(db); } catch (_) { /* a failed refresh must never stop the database from loading */ } }
+      return db;
     })();
     loading.catch(() => { loading = null; });                  // a failed attempt (offline) may be tried again
   }

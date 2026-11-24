@@ -110,7 +110,7 @@ async function parentLine(app, role, name, ref) {
     fill();
     // a snapshot saved before photos were kept: refresh it once from the database (usually already in the browser's cache)
     if (snap && snap.photo === undefined) {
-      loadOfficial().then(async (db) => { const rec = db.get(ref); if (rec) { snap = await app.repo.rememberOfficial(snapshotOf(rec, db.imageBase)); fill(); } }).catch(() => {});
+      loadOfficial().then(async (db) => { const rec = db.get(ref); if (rec) { snap = await app.repo.rememberOfficial(snapshotOf(rec, db.imageBase, db.builtAt)); fill(); } }).catch(() => {});
     }
   } else if (kind === "local") {
     const s = await app.repo.get("seedlings", ref);

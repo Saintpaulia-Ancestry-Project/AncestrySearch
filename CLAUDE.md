@@ -390,10 +390,11 @@ request and in photo permissions; the Hybridizer app (site/mycrosses) users' own
 1. User review of the prototype; decide look/feel and extra filters.
 2. Local mode: REPLACED by the separate PWA "Saintpaulia Hybridizer" (site/mycrosses/, IndexedDB + in-memory sql.js, per-field sync zip); planning in
    notes/my-crosses-plan.md; the app is live at /mycrosses/ (data layer, sync file, Home, crosses, seedlings, parent picker, editable spreadsheet, restore from backup;
-   docs/hybridizer-data-model.md). Tests: `node --test site/mycrosses/test/` (95) and `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`
+   docs/hybridizer-data-model.md). Tests: `node --test site/mycrosses/test/` (101) and `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`
    (headless Edge; Node is at C:\Program Files\nodejs, not on the shell PATH). Spreadsheet FINISHED 2026-11-24 (range selection, trait editing, deleting rows, toolbar/large screens). Lineage graph + Family view DONE 2026-11-24 (js/app/lineage.js,
-   views/lineage.js, sheet Family mode). STILL TO DO, in this order:
-   stale-snapshot refresh, service worker/offline install, Web Share Target, 8-digit pairing (list: end of notes/my-crosses-plan.md). The official database now ships an `id_redirects` table (old id -> current id) for saved references.
+   views/lineage.js, sheet Family mode). Stale-snapshot refresh DONE 2026-11-24 (js/app/snapshots.js; Home
+   offers a database update and renamed parents). STILL TO DO, in this order:
+   service worker/offline install, Web Share Target, 8-digit pairing (list: end of notes/my-crosses-plan.md). The official database now ships an `id_redirects` table (old id -> current id) for saved references.
 3. Deploy to GitHub Pages: DONE (the workflow has two jobs, build and deploy; if a deploy fails, see 'Home page and live deploy' in notes/my-crosses-plan.md); images via jsDelivr.
 
 ## MVL supplements 1964-2002: FROZEN (plan: notes/freeze-plan.md; history: notes/mvl-supplements-plan.md, mvl-supplements-recent-plan.md)

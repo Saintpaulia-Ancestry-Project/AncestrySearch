@@ -41,7 +41,7 @@ test("get: returns the record with its facts, null for an unknown id", () => {
   assert.equal(one.id, first.id); assert.equal(one.name, first.name); assert.equal(one.redirected, false);
   assert.equal(db.get("no-such-cultivar-id"), null);
   const snap = snapshotOf(one, db.imageBase);
-  assert.deepEqual(Object.keys(snap), ["id", "name", "hybridizer", "size_class", "description", "registration_no", "photo", "image_base"]);
+  assert.deepEqual(Object.keys(snap), ["id", "name", "hybridizer", "size_class", "description", "registration_no", "photo", "image_base", "built_at"]);
   assert.equal(typeof describeCultivar(one), "string");
 });
 

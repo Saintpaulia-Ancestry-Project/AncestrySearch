@@ -1,4 +1,6 @@
 // Saintpaulia Hybridizer: start-up, hash routing, toast. The records live in IndexedDB (database "hybridizer"); nothing is sent anywhere.
+import { onOfficialLoaded } from "./official.js";
+import { refreshSnapshots } from "./snapshots.js";
 import { Repo } from "../core/repo.js";
 import { IdbAdapter } from "../core/adapters/idb.js";
 import { requestPersistence } from "../core/persistence.js";
@@ -69,6 +71,13 @@ async function boot() {
     app.repo = await Repo.open({ adapter: new IdbAdapter({ name: DB_NAME }) });
     await app.reloadSettings();
     window.__hyb = { repo: app.repo };
+    // Whenever the official database has been loaded (parent picker, cross page, lineage, Home), the saved offline copies of the parents are refreshed from it
+    // and the version of the file is remembered, so Home can tell when a newer one is online.
+    onOfficialLoaded(async (db) => {
+      const r = await refreshSnapshots(app.repo, db);
+      if (db.version) await app.repo.setSetting("official_version", db.version);
+      if (r.updated || r.renamed.length || r.missing.length) app.dirty();
+    });
     try { await app.repo.purgeExpired(); } catch (e) { console.error("purge failed", e); }
     window.addEventListener("hashchange", () => route());
     await route();
