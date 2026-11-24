@@ -71,6 +71,17 @@ export async function restoreOfflineMarker() {
   if (!(await cache.match(markerUrl()))) await cache.put(markerUrl(), new Response("1"));
 }
 
+// ---------------------------------------------------------------- a file shared to the app (Web Share Target)
+/** The file the worker received from the Share menu, or null. It is taken out of storage: it is offered once. */
+export async function takeSharedFile() {
+  if (!supported() || !(await caches.has(R.SHARE_CACHE))) return null;
+  const cache = await caches.open(R.SHARE_CACHE), key = new URL(R.SHARED_KEY, APP()).href, res = await cache.match(key);
+  if (!res) return null;
+  const blob = await res.blob(), name = decodeURIComponent(res.headers.get("X-File-Name") || "shared-file");
+  await cache.delete(key);
+  return new File([blob], name, { type: blob.type || "application/octet-stream" });
+}
+
 /** The safety valve: remove the worker and every stored file of this app. The person's records are NOT touched. */
 export async function clearOfflineCopy(reload = true) {
   if (!supported()) return;

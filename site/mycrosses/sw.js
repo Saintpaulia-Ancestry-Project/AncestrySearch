@@ -32,10 +32,27 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("fetch", (event) => {
-  const req = event.request, kind = R.classify(req.url, req.method, APP, SITE);
+  const req = event.request;
+  if (req.method === "POST" && req.url === new URL(R.SHARE_PATH, APP).href) { event.respondWith(receiveShare(req)); return; }
+  const kind = R.classify(req.url, req.method, APP, SITE);
   if (kind === "shell") event.respondWith(shell(req, event));
   else if (kind === "official-db") event.respondWith(officialDb(req, event));
 });
+
+/**
+ * Web Share Target: the phone's Share menu posts the chosen file here (a multipart form, a real network request, so only this worker can receive it).
+ * The file is only KEPT; nothing is imported. The person lands on the Sync page, which shows the usual preview and waits for their confirmation.
+ */
+async function receiveShare(req) {
+  let state = "none";
+  try {
+    const form = await req.formData(), file = form.getAll("file").find((f) => typeof f === "object" && f && typeof f.arrayBuffer === "function");
+    const cache = await caches.open(R.SHARE_CACHE), key = new URL(R.SHARED_KEY, APP).href;
+    await cache.delete(key);
+    if (file && file.size > 0) { await cache.put(key, new Response(file, { headers: { "Content-Type": file.type || "application/octet-stream", "X-File-Name": encodeURIComponent(file.name || "shared-file") } })); state = "1"; }
+  } catch (_) { state = "error"; }
+  return Response.redirect(new URL("#/sync?shared=" + state, APP).href, 303);
+}
 
 /** Network first; the stored copy answers when the network fails or is slow. Every address of the app (any ?query) is the same page. */
 async function shell(req, event) {

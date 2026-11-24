@@ -5,6 +5,9 @@
   const SHELL_CACHE = "hybridizer-shell-v1";          // the app's own files and the vendored libraries: always filled, network first
   const DATA_CACHE = "hybridizer-data-v1";            // the official database: filled only when the person chose "keep it on this device"
   const MARKER_NAME = "__hybridizer__/offline-data-enabled";   // a tiny entry in DATA_CACHE meaning "the person chose offline data" (the worker cannot read the app's settings)
+  const SHARE_CACHE = "hybridizer-share-v1";           // a file shared TO the app waits here until the Sync page picks it up
+  const SHARE_PATH = "share-target";                  // the address the manifest's share_target posts to (inside the worker's scope)
+  const SHARED_KEY = "__hybridizer__/shared-file";
   const DEV_ONLY = ["tools/", "test/", "sync-test.html", "package.json"];   // test pages and scripts are never cached
 
   /**
@@ -23,5 +26,5 @@
     return "pass";
   }
 
-  root.SWRules = { SHELL_CACHE, DATA_CACHE, MARKER_NAME, DEV_ONLY, classify };
+  root.SWRules = { SHELL_CACHE, DATA_CACHE, MARKER_NAME, SHARE_CACHE, SHARE_PATH, SHARED_KEY, DEV_ONLY, classify };
 })();

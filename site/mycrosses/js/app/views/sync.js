@@ -4,8 +4,9 @@ import { shortId } from "../../core/ids.js";
 import { exportSync } from "../../sync/export.js";
 import { readSyncFile, planImport, applyImport } from "../../sync/import.js";
 import { planRestore, applyRestore } from "../../sync/restore.js";
+import { takeSharedFile } from "../offline.js";
 
-export async function syncPage(app) {
+export async function syncPage(app, parts, query) {
   const { repo } = app;
   const peers = [...new Set((await repo.syncLog()).map((e) => e.peer_device_id).filter(Boolean))];
   const root = h("div", {}, h("h1", {}, "Sync and backup"),
@@ -44,15 +45,15 @@ export async function syncPage(app) {
   // ----- import
   const summary = h("div", {}), inErr = h("div", { class: "bad", role: "alert" });
   const ipass = h("input", { type: "password", autocomplete: "off" });
-  let pending = null;
+  let pending = null, sharedFile = null;                 // sharedFile: a file that arrived through the Share menu (used instead of the file chooser)
   const apply = h("button", { disabled: true }, "Import (keep the newer edits)"), cancel = h("button", { class: "secondary", disabled: true }, "Cancel");
   const restoreBtn = h("button", { class: "secondary", disabled: true, onclick: () => showRestore() }, "Restore from this file\u2026");
   const restoreBox = h("div", {});
   const fileIn = h("input", { type: "file", id: "i-file" });
-  const reset = () => { pending = null; apply.disabled = true; cancel.disabled = true; restoreBtn.disabled = true; restoreBox.replaceChildren(); fileIn.value = ""; };
+  const reset = () => { pending = null; sharedFile = null; apply.disabled = true; cancel.disabled = true; restoreBtn.disabled = true; restoreBox.replaceChildren(); fileIn.value = ""; };
   async function load() {
     pending = null; apply.disabled = true; cancel.disabled = true; restoreBtn.disabled = true; restoreBox.replaceChildren(); summary.replaceChildren(); inErr.textContent = "";
-    const f = fileIn.files[0]; if (!f) return;
+    const f = sharedFile || fileIn.files[0]; if (!f) return;
     try {
       const copy = new Blob([await f.arrayBuffer()]);                       // copy into memory now: Android can lose access to a picked file later
       const parsed = await readSyncFile(copy, { passphrase: ipass.value || null });
@@ -60,13 +61,26 @@ export async function syncPage(app) {
       pending = { parsed, plan }; summary.replaceChildren(planView(plan)); apply.disabled = plan.nothing_to_do; cancel.disabled = false; restoreBtn.disabled = false;
     } catch (e) { inErr.textContent = msgOf(e); }
   }
-  fileIn.onchange = load; ipass.onchange = () => { if (fileIn.files[0]) load(); };
+  fileIn.onchange = () => { sharedFile = null; load(); }; ipass.onchange = () => { if (sharedFile || fileIn.files[0]) load(); };
   cancel.onclick = () => { reset(); summary.replaceChildren(); };
   apply.onclick = async () => {
     if (!pending) return; apply.disabled = true; inErr.textContent = "";
     try { const r = await applyImport(repo, pending.parsed); reset(); summary.replaceChildren(h("p", { class: "ok" }, `Done: ${r.writes} record(s) written, ${r.photos_added} photo file(s) added.`)); app.dirty(); }
     catch (e) { inErr.textContent = msgOf(e); apply.disabled = false; }
   };
+
+  // ----- a file that arrived through the phone's Share menu (Web Share Target): shown with the usual preview, never imported without the person's click
+  const arrived = h("div", { role: "status" });
+  const shared = query && query.get("shared");
+  if (shared) {
+    if (history.replaceState) history.replaceState(null, "", "#/sync");              // so a reload does not look for the file again
+    takeSharedFile().then((f) => {
+      if (!f) { arrived.replaceChildren(h("div", { class: "warn" }, shared === "1" ? "The shared file is no longer here. Share it again." : "Nothing usable arrived through Share. Share a sync file, or choose one below.")); return; }
+      sharedFile = f;
+      arrived.replaceChildren(h("div", { class: "panel" }, h("b", {}, "A file was shared to this app: "), `${f.name} (${(f.size / 1048576).toFixed(2)} MB). Check the summary below, then choose Import. Nothing has been imported yet.`));
+      load();
+    }).catch((e) => { inErr.textContent = msgOf(e); });
+  }
 
   // ----- restore: bring back values from the file, even where this device has newer edits
   const clip = (v) => { const t = v === null || v === undefined || v === "" ? "(empty)" : String(v).replace(/\s+/g, " "); return t.length > 160 ? t.slice(0, 160) + "\u2026" : t; };
@@ -127,7 +141,7 @@ export async function syncPage(app) {
   }
   root.append(h("h2", {}, "Read a file"), h("div", { class: "panel" },
     h("p", { class: "muted" }, "Choose a file made by this app on another device (or an earlier backup). You see what would change before anything is written."),
-    field("File", fileIn), field("Passphrase (if the file is protected)", ipass), inErr, summary, apply, restoreBtn, cancel, restoreBox));
+    arrived, field("File", fileIn), field("Passphrase (if the file is protected)", ipass), inErr, summary, apply, restoreBtn, cancel, restoreBox));
   return root;
 }
 
