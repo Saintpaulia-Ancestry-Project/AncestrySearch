@@ -126,6 +126,40 @@ await ev("[...document.querySelectorAll('.sheet-tools button')].find(b=>b.textCo
 check("with the mode off a tap selects one cell again", (await nIn()) === 0);
 await shot("22-sheet-range");
 
+// ---- traits editor (a panel behind the Traits cell; every trait is its own record; one Undo per save)
+const trs = () => ev(`(async()=>{const r=window.__hyb.repo; const s=(await r.list('seedlings')).find(x=>x.label==='4'&&x.cross_id===window.__c1); return (await r.traitsOf(s.id)).map(t=>t.trait+'='+(t.value??'')).sort().join('|')})()`);
+const fillRow = (i, name, value) => ev(`(()=>{const r=document.querySelectorAll('.traitedit .trow')[${i}]; const [n,v]=r.querySelectorAll('input'); if(${JSON.stringify(name)}!==null){n.value=${JSON.stringify(name)}; n.dispatchEvent(new Event('input',{bubbles:true}));} if(${JSON.stringify(value)}!==null){v.value=${JSON.stringify(value)}; v.dispatchEvent(new Event('input',{bubbles:true}));} return 1})()`);
+const panelBtn = (txt) => ev(`(()=>{const b=[...document.querySelectorAll('.traitedit button')].find(x=>x.textContent.trim()===${JSON.stringify(txt)}); if(!b) return false; b.click(); return true})()`);
+const openTraits = async () => { await clickCell("4", 7); await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "Enter"); return until("!!document.querySelector('.traitedit')"); };
+await clickCell("4", 7); await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "x");
+check("typing a letter on a Traits cell does not open the editor or change anything", (await ev("!!document.querySelector('.traitedit')")) === false && (await trs()) === "");
+check("Enter opens the traits panel with one blank row and the cursor in its name", (await openTraits()) && (await ev("document.querySelectorAll('.traitedit .trow').length")) === 1 && (await ev("document.activeElement.getAttribute('aria-label')")) === "Trait name");
+await fillRow(0, "bloom size", "large"); await panelBtn("Add another trait"); await fillRow(1, "variegated", "");
+await shot("24-traits-panel");
+await ev("document.querySelectorAll('.traitedit .trow')[1].querySelector('input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))"); await sleep(700);
+check("Enter saves: two traits stored as records, the panel closes", (await trs()) === "bloom size=large|variegated=" && (await ev("!!document.querySelector('.traitedit')")) === false, await trs());
+check("the message counts what was added", (await toastText()).includes("2 added"), await toastText());
+check("the cell text lists both traits", await until(`[...document.querySelectorAll('.cell.k-traits')].some(c=>c.textContent==='bloom size: large; variegated')`));
+await openTraits(); await fillRow(0, null, "huge");
+await ev("document.querySelectorAll('.traitedit .trow')[1].querySelector('button').click()");
+check("Remove on the second row strikes it through and the button says Keep", (await ev("document.querySelectorAll('.traitedit .trow')[1].classList.contains('removed') && document.querySelectorAll('.traitedit .trow')[1].querySelector('button').textContent==='Keep' && !document.querySelectorAll('.traitedit .trow')[0].classList.contains('removed')")) === true);
+await panelBtn("Save"); await sleep(700);
+const t2 = await trs();
+check("Save applies a changed value and a removal together", t2 === "bloom size=huge", t2);
+await key(G, "z", { ctrl: true }); await sleep(800);
+check("one Undo brings back both the old value and the removed trait", (await trs()) === "bloom size=large|variegated=", await trs());
+await key(G, "y", { ctrl: true }); await sleep(800);
+check("Redo applies the save again", (await trs()) === t2, await trs());
+await key(G, "z", { ctrl: true }); await sleep(800);
+await openTraits(); const before = await trs(); await fillRow(2, null, "orphan value");
+await ev("document.querySelectorAll('.traitedit .trow')[2].querySelector('input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}))"); await sleep(400);
+check("a value without a trait name is refused inside the panel, which stays open, and nothing is saved", (await ev("document.querySelector('.traitedit .bad')?.textContent")).includes("needs a trait name") && (await trs()) === before);
+await ev("document.querySelector('.traitedit input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); await sleep(400);
+check("Esc cancels and says the original is kept", (await ev("!!document.querySelector('.traitedit')")) === false && (await toastText()).includes("original is kept") && (await trs()) === before);
+await clickCell("4", 7); await ev("document.querySelector('.sheet-scroll').focus()"); await key(G, "Delete"); await sleep(500);
+check("Delete on a Traits cell leaves the traits alone", (await trs()) === before);
+await shot("23-sheet-traits");
+
 // filters, sorting, columns
 await go("#/sheet?q=purple"); check("search narrows to matching rows", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')") || await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('2 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));
 await go("#/sheet?status=flowering"); check("status filter", await until("document.querySelector('.sheet-tools .muted')?.textContent.startsWith('1 of')"), await ev("document.querySelector('.sheet-tools .muted')?.textContent"));

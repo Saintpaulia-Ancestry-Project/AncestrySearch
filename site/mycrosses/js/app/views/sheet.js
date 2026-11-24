@@ -7,7 +7,7 @@ import { preparePhoto } from "../photos.js";
 import { parentPicker } from "../picker.js";
 import { refKind } from "../../core/ids.js";
 import { compareLabels } from "../../core/codes.js";
-import { COLUMNS, COLUMN_IDS, buildRows, filterRows, sortRows, flatten, cellText, coerce, parseTsv, planPaste, toCsv, UndoStack, crossLabel, isEditable, toTsv, rangeMatrix, fillMatrix, planClear } from "../sheet-model.js";
+import { COLUMNS, COLUMN_IDS, buildRows, filterRows, sortRows, flatten, cellText, coerce, parseTsv, planPaste, toCsv, UndoStack, crossLabel, isEditable, opensEditor, toTsv, rangeMatrix, fillMatrix, planClear, planTraitChanges, TRAIT_NAME_MAX, TRAIT_VALUE_MAX } from "../sheet-model.js";
 
 const COLS_KEY = "hybridizer-sheet-cols";
 const OPEN_W = 64;
@@ -137,7 +137,7 @@ export async function sheetPage(app, parts, query) {
     }
     const row = it.row, isSelRow = row.id === sel.id;
     visCols.forEach((col, ci) => {
-      const cell = h("div", { class: "cell k-" + col.kind + (ci === 0 ? " first" : "") + (isSelRow && sel.col === ci ? " sel" : "") + (inRange(i, ci) ? " inrange" : "") + (isEditable(col) ? " editable" : ""), role: "gridcell", id: cellId(i, ci), "aria-colindex": String(ci + 1), "aria-selected": String((isSelRow && sel.col === ci) || inRange(i, ci)), "data-r": row.id, "data-c": String(ci) }, ...cellContent(row, col));
+      const cell = h("div", { class: "cell k-" + col.kind + (ci === 0 ? " first" : "") + (isSelRow && sel.col === ci ? " sel" : "") + (inRange(i, ci) ? " inrange" : "") + (opensEditor(col) ? " editable" : ""), role: "gridcell", id: cellId(i, ci), "aria-colindex": String(ci + 1), "aria-selected": String((isSelRow && sel.col === ci) || inRange(i, ci)), "data-r": row.id, "data-c": String(ci) }, ...cellContent(row, col));
       if (col.kind === "text" || col.kind === "traits" || col.kind === "parent") cell.title = cellText(row, col.id);
       el.append(cell);
     });
@@ -196,8 +196,9 @@ export async function sheetPage(app, parts, query) {
   function record(entry, label, msg) { entry.label = label; undo.push(entry); redo.clear(); toast(msg || `Changed ${label}.`, false, { label: "Undo", onclick: () => doUndo() }); }
   function startEdit(typed = null) {
     if (editing || busy) return;
-    const i = selIndex(), col = visCols[sel.col]; if (i < 0 || !isEditable(col)) return;
+    const i = selIndex(), col = visCols[sel.col]; if (i < 0 || !opensEditor(col)) return;
     const row = items[i].row, cell = document.getElementById(cellId(i, sel.col)); if (!cell) return;
+    if (col.editor === "traits") return editTraits(row, cell);
     const cur = col.cross ? (row.cross[col.nameField] ?? "") : (row.rec[col.field] ?? "");
     const isParent = col.kind === "parent", isLong = !!col.long;
     let ed, input = null, hidden = null;
@@ -240,6 +241,72 @@ export async function sheetPage(app, parts, query) {
     if (isParent || isLong) ed.addEventListener("focusout", (e) => { if (editing && !editing.done && !ed.contains(e.relatedTarget)) setTimeout(() => { if (editing && !editing.done && !ed.contains(document.activeElement)) finish(true, 0, 0, false); }, 150); });
     else ed.addEventListener("blur", () => { if (editing && !editing.done) finish(true, 0, 0, false); });
     if (col.kind === "status") ed.addEventListener("change", () => finish(true, 0, 0));
+  }
+
+  // ---------------------------------------------------------------- traits: a panel listing the traits of a seedling (each trait is its own record)
+  function editTraits(row, cell) {
+    const dl = h("datalist", { id: gid + "-tnames" }, ...[...new Set(all.flatMap((r) => r.traits.map((t) => t.trait)))].sort(compareLabels).map((n) => h("option", { value: n })));
+    const err = h("div", { class: "bad", role: "alert" }), list = h("div", { class: "trows" }), rowsUi = [];
+    const addRowUi = (t) => {
+      const name = h("input", { type: "text", "aria-label": "Trait name", value: t ? t.trait : "", list: dl.id, maxlength: TRAIT_NAME_MAX, placeholder: "Trait (for example bloom size)" });
+      const value = h("input", { type: "text", "aria-label": "Value", value: t ? (t.value ?? "") : "", maxlength: TRAIT_VALUE_MAX, placeholder: "Value" });
+      const u = { id: t ? t.id : null, name, value, removed: false, el: null };
+      const btn = h("button", { type: "button", class: "secondary", onclick: () => {
+        if (!u.id) { u.el.remove(); rowsUi.splice(rowsUi.indexOf(u), 1); placePanel(panel, cell); return; }               // a row that is not saved yet is just dropped
+        u.removed = !u.removed; u.el.classList.toggle("removed", u.removed); btn.textContent = u.removed ? "Keep" : "Remove"; name.disabled = u.removed; value.disabled = u.removed;
+      } }, "Remove");
+      u.el = h("div", { class: "trow" }, name, value, btn); rowsUi.push(u); list.append(u.el); return u;
+    };
+    row.traits.forEach((t) => addRowUi(t)); addRowUi(null);
+    const rowsNow = () => rowsUi.map((u) => ({ id: u.id, name: u.name.value, value: u.value.value, removed: u.removed }));
+    const panel = h("div", { class: "longedit traitedit", role: "group", "aria-label": `Traits of seedling ${row.rec.label}` },
+      h("div", { class: "lhead" }, `Traits, seedling ${row.rec.label}`), dl, list,
+      h("div", { class: "lbtns" }, h("button", { type: "button", class: "secondary", onclick: () => { const u = addRowUi(null); placePanel(panel, cell); u.name.focus(); } }, "Add another trait")), err,
+      h("div", { class: "lbtns" }, h("button", { type: "button", onclick: () => saveTraits() }, "Save"), h("button", { type: "button", class: "secondary", onclick: () => cancelTraits() }, "Cancel")),
+      h("div", { class: "muted small" }, "Enter saves. Esc cancels. Remove marks a trait to be removed when you save."));
+    editing = { row, col: visCols[sel.col], cell, ed: panel, input: null, hidden: null, original: "", done: false, traits: true, rowsNow, err };
+    cell.classList.add("editing"); cell.replaceChildren(panel); placePanel(panel, cell);
+    panel.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); saveTraits(); }
+      else if (e.key === "Escape") { e.preventDefault(); cancelTraits(); }
+      e.stopPropagation();
+    });
+    (row.traits.length ? rowsUi[0].value : rowsUi[rowsUi.length - 1].name).focus();
+  }
+  function closeTraits() { const e = editing; if (!e) return; e.done = true; editing = null; refresh(); scroll.focus({ preventScroll: true }); }
+  function cancelTraits() {
+    const e = editing; if (!e || !e.traits || busy) return;
+    const p = planTraitChanges(e.row.traits, e.rowsNow());
+    const changed = p.creates.length + p.updates.length + p.deletes.length + p.errors.length > 0;          // typed text that cannot be saved counts too
+    closeTraits(); if (changed) toast("Edit cancelled: the original is kept.");
+  }
+  async function reloadTraits(seedlingId) { const row = byId().get(seedlingId); if (row) row.traits = await repo.traitsOf(seedlingId); app.dirty(); }
+  /** Apply (or reverse) the steps of one traits save. Undo goes backwards: created traits go to the Trash, removed ones come back, renamed ones get their old text. */
+  async function runTraitOps(ops, dir) {
+    for (const o of dir === "undo" ? [...ops].reverse() : ops) {
+      if (o.kind === "create") { if (dir === "undo") await repo.softDelete("traits", o.id); else await repo.restore("traits", o.id); }
+      else if (o.kind === "delete") { if (dir === "undo") await repo.restore("traits", o.id); else await repo.softDelete("traits", o.id); }
+      else await repo.update("traits", o.id, dir === "undo" ? o.before : o.patch);
+    }
+  }
+  async function saveTraits() {
+    const e = editing; if (!e || !e.traits || e.done || busy) return;
+    const plan = planTraitChanges(e.row.traits, e.rowsNow());
+    if (plan.errors.length) { e.err.textContent = plan.errors.join(" "); return; }
+    const n = plan.creates.length + plan.updates.length + plan.deletes.length;
+    if (!n) return closeTraits();
+    busy = true; const done = [], id = e.row.id;
+    try {
+      for (const tid of plan.deletes) { await repo.softDelete("traits", tid); done.push({ kind: "delete", id: tid }); }
+      for (const u of plan.updates) { await repo.update("traits", u.id, u.patch); done.push({ kind: "update", id: u.id, patch: u.patch, before: u.before }); }
+      for (const c of plan.creates) { const rec = await repo.create("traits", { seedling_id: id, ...c }); done.push({ kind: "create", id: rec.id }); }
+    } catch (ex) {
+      try { await runTraitOps(done, "undo"); } catch (_) { /* best effort: the list is reloaded from the records below */ }
+      await reloadTraits(id); busy = false; e.err.textContent = msgOf(ex) + " Nothing was changed."; return;
+    }
+    await reloadTraits(id); busy = false; closeTraits();
+    const parts = [plan.creates.length ? `${plan.creates.length} added` : "", plan.updates.length ? `${plan.updates.length} changed` : "", plan.deletes.length ? `${plan.deletes.length} removed` : ""].filter(Boolean).join(", ");
+    record({ type: "traits", seedling: id, ops: done }, `traits of seedling ${e.row.rec.label}`, `Traits of seedling ${e.row.rec.label}: ${parts}.`);
   }
 
   /** Put the long-text panel beside its cell, inside the window. */
@@ -343,6 +410,7 @@ export async function sheetPage(app, parts, query) {
     busy = true;
     try {
       if (entry.type === "add") { entry.row = all.find((r) => r.id === entry.id) || entry.row; await repo.softDelete("seedlings", entry.id); all = all.filter((r) => r.id !== entry.id); app.dirty(); rebuild(); if (sel.id === entry.id) { const f = items.find((x) => x.type === "row"); sel = { id: f ? f.row.id : null, col: sel.col }; } }
+      else if (entry.type === "traits") { try { await runTraitOps(entry.ops, "undo"); } finally { await reloadTraits(entry.seedling); } }
       else await applyEdits(entry.edits, "before");
       redo.push(entry);
       toast(`Undone: ${entry.label}.`, false, { label: "Redo", onclick: () => doRedo() });
@@ -356,6 +424,7 @@ export async function sheetPage(app, parts, query) {
     busy = true;
     try {
       if (entry.type === "add") { await repo.restore("seedlings", entry.id); entry.row.rec = await repo.get("seedlings", entry.id); all.push(entry.row); app.dirty(); rebuild(); }
+      else if (entry.type === "traits") { try { await runTraitOps(entry.ops, "redo"); } finally { await reloadTraits(entry.seedling); } }
       else await applyEdits(entry.edits, "patch");
       undo.push(entry);
       toast(`Redone: ${entry.label}.`, false, { label: "Undo", onclick: () => doUndo() });

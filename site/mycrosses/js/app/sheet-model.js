@@ -14,7 +14,7 @@ export const COLUMNS = [
   { id: "photo", title: "Photo", kind: "photo", width: 84 },
   { id: "status", title: "Status", kind: "status", field: "status", width: 130 },
   { id: "description", title: "Description", kind: "text", field: "description", width: 280, long: true },
-  { id: "traits", title: "Traits", kind: "traits", width: 200 },
+  { id: "traits", title: "Traits", kind: "traits", width: 200, editor: "traits" },
   { id: "date_added", title: "Date added", kind: "date", field: "date_added", width: 140 },
   { id: "promoted_name", title: "Name", kind: "text", field: "promoted_name", width: 190 },
   { id: "notes", title: "Notes", kind: "text", field: "notes", width: 280, long: true },
@@ -23,6 +23,8 @@ export const COLUMN_IDS = COLUMNS.map((c) => c.id);
 export const colById = (id) => COLUMNS.find((c) => c.id === id);
 /** A column is editable when it edits a seedling field, or (parents) a field of the seedling's cross: every seedling of that cross shows the change. */
 export const isEditable = (col) => !!(col && (col.field || col.cross));
+/** A cell that opens an editor: an editable cell, or the Traits cell (its own panel; pasting and clearing still leave it alone). */
+export const opensEditor = (col) => isEditable(col) || !!(col && col.editor);
 
 /** One entry per live seedling, with its cross, photos and traits at hand. */
 export function buildRows(crosses, seedlings, photos, traits) {
@@ -207,6 +209,34 @@ export function planClear(rows, colIds) {
   const skipped = colIds.filter((id) => !ok.includes(id) && isEditable(colById(id))).map((id) => colById(id).title);
   const plan = ok.length ? planPaste(rows.map(() => ok.map(() => "")), rows, ok) : { edits: [], errors: [] };
   return { edits: plan.edits, errors: plan.errors, skipped };
+}
+
+// ---------------------------------------------------------------- traits (the panel behind a Traits cell)
+export const TRAIT_NAME_MAX = 100, TRAIT_VALUE_MAX = 500;
+/**
+ * What saving the traits panel would change. existing: the seedling's trait records. rows: what the panel shows, in order:
+ * { id (null for a new row), name, value, removed }. Nothing is written when errors is not empty.
+ * Returns { creates: [{ trait, value }], updates: [{ id, patch, before }], deletes: [id], errors: [text] }.
+ */
+export function planTraitChanges(existing, rows) {
+  const by = new Map(existing.map((t) => [t.id, t]));
+  const creates = [], updates = [], deletes = [], errors = [];
+  rows.forEach((r, i) => {
+    const name = String(r.name ?? "").trim(), value = String(r.value ?? "").trim(), at = `Trait ${i + 1}`;
+    const rec = r.id ? by.get(r.id) : null;
+    if (r.id && !rec) return;                                                  // gone in the meantime
+    if (rec && r.removed) { deletes.push(rec.id); return; }
+    if (!rec && !name && !value) return;                                       // an untouched blank row
+    if (!name) { errors.push(rec ? `${at}: the name cannot be empty (use Remove to delete it).` : `${at}: a value needs a trait name.`); return; }
+    if (name.length > TRAIT_NAME_MAX) { errors.push(`${at}: the name is longer than ${TRAIT_NAME_MAX} characters.`); return; }
+    if (value.length > TRAIT_VALUE_MAX) { errors.push(`${at}: the value is longer than ${TRAIT_VALUE_MAX} characters.`); return; }
+    if (!rec) { creates.push({ trait: name, value: value || null }); return; }
+    const patch = {}, before = {};
+    if (rec.trait !== name) { patch.trait = name; before.trait = rec.trait; }
+    if ((rec.value ?? "") !== value) { patch.value = value || null; before.value = rec.value ?? null; }
+    if (Object.keys(patch).length) updates.push({ id: rec.id, patch, before });
+  });
+  return { creates, updates, deletes, errors };
 }
 
 // ---------------------------------------------------------------- CSV export

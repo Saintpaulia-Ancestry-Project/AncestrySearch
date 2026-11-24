@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildRows, filterRows, sortRows, flatten, cellText, coerce, parseDateCell, parseStatusCell, parseTsv, planPaste, toCsv, UndoStack, COLUMNS, toTsv, rangeMatrix, fillMatrix, planClear } from "../js/app/sheet-model.js";
+import { buildRows, filterRows, sortRows, flatten, cellText, coerce, parseDateCell, parseStatusCell, parseTsv, planPaste, toCsv, UndoStack, COLUMNS, toTsv, rangeMatrix, fillMatrix, planClear, planTraitChanges, opensEditor, colById } from "../js/app/sheet-model.js";
 
 const cross = (id, code, extra = {}) => ({ id, code, seed_parent_name: "Alpha", pollen_parent_name: "Beta", hybridizer: "Me", ...extra });
 const seed = (id, cross_id, label, extra = {}) => ({ id, cross_id, label, status: "growing", description: null, notes: null, promoted_name: null, date_added: "2026-11-01", ...extra });
@@ -157,6 +157,25 @@ test("clear a range: empties what can be emptied, leaves the number and status a
   assert.deepEqual(planClear(r, ["cross", "photo"]).edits, [], "read-only columns change nothing");
   assert.deepEqual(planClear(r, ["status"]).skipped, ["Status"], "a lone status column is reported as skipped");
   assert.deepEqual(planClear(r, ["description"]).edits.map((e) => e.id), ["s1"], "cells that are already empty make no edit");
+});
+
+test("traits panel: what saving changes (add, rename, new value, remove), refusals, untouched rows", () => {
+  const ex = [{ id: "t1", trait: "bloom size", value: "large" }, { id: "t2", trait: "variegated", value: null }, { id: "t3", trait: "scent", value: "none" }];
+  const row = (id, name, value, removed = false) => ({ id, name, value, removed });
+  let p = planTraitChanges(ex, [row("t1", "bloom size", "large"), row("t2", "variegated", ""), row("t3", "scent", "none"), row(null, "", "")]);
+  assert.deepEqual([p.creates, p.updates, p.deletes, p.errors], [[], [], [], []], "nothing changed, nothing planned");
+  p = planTraitChanges(ex, [row("t1", "  bloom size ", "  extra large "), row("t2", "variegated", "Girl"), row("t3", "scent", "none", true), row(null, "  fringed ", "")]);
+  assert.deepEqual(p.updates, [{ id: "t1", patch: { value: "extra large" }, before: { value: "large" } }, { id: "t2", patch: { value: "Girl" }, before: { value: null } }], "names are trimmed; only changed fields; the old value is kept for undo");
+  assert.deepEqual(p.deletes, ["t3"]);
+  assert.deepEqual(p.creates, [{ trait: "fringed", value: null }], "an empty value is stored as nothing");
+  p = planTraitChanges(ex, [row("t1", "small", "x"), row("t2", "variegated", "")]);
+  assert.deepEqual(p.updates.map((u) => u.patch), [{ trait: "small", value: "x" }], "rename and re-value in one edit");
+  p = planTraitChanges(ex, [row("t1", "", "large"), row(null, "", "orphan value"), row(null, "n".repeat(101), ""), row(null, "ok", "v".repeat(501))]);
+  assert.equal(p.errors.length, 4, "an emptied name, a value without a name, a long name and a long value are all refused");
+  assert.ok(p.errors[0].startsWith("Trait 1:") && p.errors[0].includes("Remove"));
+  assert.deepEqual(planTraitChanges(ex, [row("t1", "", "", true)]).deletes, ["t1"], "a removed row needs no valid name");
+  assert.deepEqual(planTraitChanges(ex, [row("gone", "x", "y")]).creates, [], "a trait deleted meanwhile is ignored");
+  assert.equal(opensEditor(colById("traits")), true); assert.equal(opensEditor(colById("photo")), false); assert.equal(opensEditor(colById("status")), true);
 });
 
 test("undo stack: last in, first out, bounded", () => {
