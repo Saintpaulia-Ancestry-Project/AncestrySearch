@@ -389,8 +389,12 @@ request and in photo permissions; the Hybridizer app (site/mycrosses) users' own
 ## Next steps
 1. User review of the prototype; decide look/feel and extra filters.
 2. Local mode: REPLACED by the separate PWA "Saintpaulia Hybridizer" (site/mycrosses/, IndexedDB + in-memory sql.js, per-field sync zip); planning in
-   notes/my-crosses-plan.md; stage 2 (data layer + tests, no screens) built in site/mycrosses/, docs/hybridizer-data-model.md; sync file is stage 3. The official database now ships an `id_redirects` table (old id -> current id) for saved references.
-3. Deploy to GitHub Pages; images via jsDelivr.
+   notes/my-crosses-plan.md; the app is live at /mycrosses/ (data layer, sync file, Home, crosses, seedlings, parent picker, editable spreadsheet, restore from backup;
+   docs/hybridizer-data-model.md). Tests: `node --test site/mycrosses/test/` (80) and `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`
+   (headless Edge; Node is at C:\Program Files\nodejs, not on the shell PATH). STILL TO DO, in this order: finish the Spreadsheet (range selection, edit
+   traits, delete rows, redo, large-screen toolbar), Lineage graph + Family view, then stale-snapshot refresh, service worker/offline install, Web Share
+   Target, 8-digit pairing (list: end of notes/my-crosses-plan.md). The official database now ships an `id_redirects` table (old id -> current id) for saved references.
+3. Deploy to GitHub Pages: DONE (the workflow has two jobs, build and deploy; if a deploy fails, see 'Home page and live deploy' in notes/my-crosses-plan.md); images via jsDelivr.
 
 ## MVL supplements 1964-2002: FROZEN (plan: notes/freeze-plan.md; history: notes/mvl-supplements-plan.md, mvl-supplements-recent-plan.md)
 PRINCIPLE (user): once content is imported and decided it is not imported again; the import only looks at the work still to
