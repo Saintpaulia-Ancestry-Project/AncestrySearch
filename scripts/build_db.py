@@ -18,6 +18,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import traits_lib
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 DEFAULT_OUT = ROOT / "site" / "avancestry.sqlite"
@@ -65,6 +68,9 @@ CREATE TABLE cultivars (
   registered_mvl      INTEGER NOT NULL DEFAULT 0,  -- 1 = marked registered in an AVSA Master List supplement 1964-2002
   mvl_lists           TEXT,                        -- supplement years that list it, e.g. "1964, 1972"
   authority           TEXT,                        -- species only: who described it, e.g. "B. Burtt, 1958" (shown as "Described by")
+  color_swatch        TEXT,                        -- lineage diagram: one of the 24 swatch keys parsed from `color` (traits_lib.py)
+  color_swatch2       TEXT,                        -- second swatch of a bicolor (keys stored in canonical order); NULL = none
+  size_code           TEXT,                        -- lineage diagram: M, SM, SS, S, L, MT, SMT, ST, T parsed from size_class
   CHECK (sport_of_id IS NULL OR sport_of_id <> id)
 );
 
@@ -449,6 +455,20 @@ def main():
             f"INSERT INTO cultivars ({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
             [tuple((to_int(c[k]) or 0) if k in ("registered_1963", "registered_mvl") else (to_int(c[k]) if k in int_cols else nz(c[k]))
                    for k in cols) for c in cultivars])
+        # lineage diagram traits (blossom color swatches, size abbreviation), parsed from the free text; blank = nothing recognized
+        words = traits_lib.load_words()
+        tr, unparsed = [], {}
+        for c in cultivars:
+            a, b = traits_lib.parse_color(c["color"], words)
+            if c["color"].strip() and not a:
+                unparsed[c["color"].strip()] = unparsed.get(c["color"].strip(), 0) + 1
+            tr.append((a, b, traits_lib.size_code(c["size_class"]), c["id"]))
+        con.executemany("UPDATE cultivars SET color_swatch = ?, color_swatch2 = ?, size_code = ? WHERE id = ?", tr)
+        print(f"Color swatches: {sum(1 for t in tr if t[0])} of {sum(1 for c in cultivars if c['color'].strip())} colors recognized "
+              f"({sum(1 for t in tr if t[1])} bicolors); size codes: {sum(1 for t in tr if t[2])}")
+        if unparsed:
+            top = sorted(unparsed.items(), key=lambda kv: -kv[1])[:10]
+            print(f"  {len(unparsed)} color texts without a swatch (no stripe), most common: {top}")
         con.executemany("INSERT INTO cultivar_hybridizers VALUES (?,?,?)",
                         [(r["cultivar_id"], r["person_id"], int(r["position"])) for r in ch])
         con.executemany("INSERT INTO parentage VALUES (?,?,?,?,?)",
@@ -524,6 +544,11 @@ def main():
     au_bad = con.execute("SELECT id FROM cultivars WHERE authority IS NOT NULL AND kind <> 'species'").fetchall()
     if au_bad:
         problems.append(f"authority ('Described by') on records that are not species: {[r[0] for r in au_bad][:5]}")
+    sw_bad = con.execute("SELECT id, color_swatch, color_swatch2 FROM cultivars WHERE (color_swatch IS NOT NULL AND color_swatch NOT IN (%s)) "
+                         "OR (color_swatch2 IS NOT NULL AND (color_swatch IS NULL OR color_swatch2 NOT IN (%s)))"
+                         % ((",".join("?" * len(traits_lib.SWATCHES)),) * 2), traits_lib.SWATCHES * 2).fetchall()
+    if sw_bad:
+        problems.append(f"color_swatch values outside the 24 swatches: {sw_bad[:3]}")
     cycles = find_cycles(con)
     if cycles:
         problems.append(f"{len(cycles)} ancestry cycle(s), e.g. {' -> '.join(cycles[0])}")

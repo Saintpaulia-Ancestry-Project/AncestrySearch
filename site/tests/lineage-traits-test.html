@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lineage traits test</title></head>
+<body>
+<p id="summary">running...</p><pre id="log"></pre>
+<iframe id="app" src="../index.html#/c/buckeye-calico" style="width:1100px;height:1000px"></iframe>
+<script>
+"use strict";
+const bad = []; let n = 0;
+const ok = (label, cond, info) => { n++; if (!cond) bad.push(label + (info !== undefined ? "  -> " + JSON.stringify(info) : "")); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = fn(); if (v) return v; } catch (_) {} await wait(100); } return null; }
+(async () => { try {
+  const fr = document.getElementById("app"), d = () => fr.contentDocument, w = () => fr.contentWindow;
+  try { w().localStorage.removeItem("lineage-show"); } catch (_) {}
+  ok("lineage section renders", !!(await until(() => d().querySelector("#graph canvas"))));
+  await wait(500);
+  const cy = () => w().eval("cy");
+  const focus = () => cy().getElementById("buckeye-calico");
+  ok("focus node is drawn", focus().length === 1);
+  ok("size on the second label line", focus().data("label") === "Buckeye Calico\nL", focus().data("label"));
+  ok("bicolor band is on", focus().data("band") === 1 && focus().data("img").includes("svg"));
+  ok("band style applied", focus().style("background-image").includes("svg"), focus().style("background-image").slice(0, 40));
+  ok("two halves in the stripe", decodeURIComponent(focus().data("img")).split("<rect").length - 1 === 3);   // 2 halves + the top line
+  ok("tooltip text holds the exact color", focus().data("tipColor") === "Pink/purple" && focus().data("tipSize") === "Large");
+  const withStripe = cy().nodes("[band = 1]").length;
+  ok("parents have stripes too", withStripe >= 2, withStripe);
+
+  // Key drop-down
+  const key = d().querySelector("details.lin-key");
+  ok("Key drop-down exists and is closed", !!key && !key.open);
+  ok("Key lists the 9 sizes", key.querySelectorAll(".key-sizes li").length === 9);
+  ok("Key lists the 24 swatches", key.querySelectorAll(".key-colors li").length === 24);
+  ok("Key explains SM", /SM\s+Semiminiature/.test(key.textContent));
+
+  // Color toggle: in place
+  const sc = d().getElementById("show-color"), ss = d().getElementById("show-size");
+  ok("both toggles on by default", sc.checked && ss.checked);
+  sc.checked = false; sc.dispatchEvent(new Event("change")); await wait(200);
+  ok("color off removes the band", focus().data("band") === 0 && cy().nodes("[band = 1]").length === 0);
+  ok("color choice is remembered", JSON.parse(w().localStorage.getItem("lineage-show")).color === false);
+  sc.checked = true; sc.dispatchEvent(new Event("change")); await wait(200);
+  ok("color on restores the band", focus().data("band") === 1);
+
+  // Size toggle: redraws
+  ss.checked = false; ss.dispatchEvent(new Event("change")); await wait(600);
+  ok("size off removes the second line", focus().data("label") === "Buckeye Calico", focus().data("label"));
+  ss.checked = true; ss.dispatchEvent(new Event("change")); await wait(600);
+  ok("size on restores it", focus().data("label") === "Buckeye Calico\nL");
+
+  // Tooltip on long-press (touch path) shows the exact text
+  focus().emit("taphold");
+  await wait(100);
+  const tip = d().querySelector(".graph-tip");
+  ok("tooltip shows on taphold", tip && !tip.hidden && tip.textContent.includes("Pink/purple") && tip.textContent.includes("Large"), tip && tip.textContent);
+  cy().emit("tap");
+  ok("tooltip hides on tap", tip.hidden);
+
+  // Outline view
+  d().getElementById("v-list").click();
+  ok("outline renders", !!(await until(() => d().querySelector("#outline .ol-row, #outline .ol-node"))));
+  const dot = d().querySelector("#outline .ol-dot"), sz = d().querySelector("#outline .ol-size");
+  ok("outline has a color dot", !!dot && /linear-gradient|rgb/.test(dot.getAttribute("style")));
+  ok("focus row has a bicolor dot and size", d().querySelector("#outline .ol-dot[style*='linear-gradient']") && sz && sz.textContent.length > 0);
+  ss.checked = false; ss.dispatchEvent(new Event("change")); await wait(300);
+  ok("outline hides sizes with the toggle", d().getElementById("outline").classList.contains("hide-size") && getComputedStyle(d().querySelector("#outline .ol-size")).display === "none");
+  sc.checked = false; sc.dispatchEvent(new Event("change")); await wait(200);
+  ok("outline hides dots with the toggle", getComputedStyle(d().querySelector("#outline .ol-dot")).display === "none");
+  // restore for the next run
+  try { w().localStorage.removeItem("lineage-show"); } catch (_) {}
+} catch (e) { bad.push("exception: " + e.message); }
+document.getElementById("summary").textContent = (bad.length ? "FAIL" : "PASS") + `: ${n} checks, ${bad.length} failed`;
+document.getElementById("log").textContent = bad.join("\n");
+document.title = bad.length ? "FAIL" : "PASS";
+})();
+</script></body></html>

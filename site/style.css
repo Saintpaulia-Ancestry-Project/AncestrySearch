@@ -315,3 +315,23 @@ label[hidden], .gen-word[hidden] { display: none; }
 .choice .go { margin-top: auto; }
 .choice .go .btn { display: inline-block; width: auto; text-decoration: none; }
 .qbtn { box-sizing: border-box; width: 17rem; max-width: 100%; text-align: center; }
+
+/* lineage traits: Show toggles, Key drop-down, outline dot and size, graph tooltip */
+.show-toggles { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.lin-key { margin: 0 0 8px; font-size: 0.9rem; }
+.lin-key > summary { cursor: pointer; color: var(--accent); width: fit-content; padding: 4px 0; }
+.lin-key .key-body { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(220px, 3fr); gap: 8px 24px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.lin-key h3 { margin: 4px 0; font-size: 0.95rem; }
+.lin-key ul { list-style: none; margin: 0; padding: 0; }
+.lin-key .key-sizes li { padding: 1px 0; }
+.lin-key .key-sizes b { display: inline-block; min-width: 2.6em; }
+.lin-key .key-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px 10px; }
+.lin-key .key-colors li { display: flex; align-items: center; gap: 6px; }
+.lin-key .key-colors i { display: inline-block; width: 28px; height: 8px; border-radius: 2px; border: 1px solid var(--border); flex: none; }
+@media (max-width: 700px) { .lin-key .key-body { grid-template-columns: 1fr; } }
+.ol-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); flex: none; align-self: center; }
+.ol-size { font-size: 0.72rem; font-weight: 600; color: var(--muted); padding: 0 5px; border-radius: 4px; border: 1px solid var(--border); }
+#outline.hide-color .ol-dot, #outline.hide-size .ol-size { display: none; }
+.graph-tip { position: absolute; z-index: 6; max-width: 240px; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; line-height: 1.35; pointer-events: none;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.graph-tip[hidden] { display: none; }

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lineage stripe spike</title>
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #fff; color: #222; }
+  h2 { margin: 8px 12px 0; font-size: 15px; }
+  #sheet { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+  .sw { width: 112px; text-align: center; font-size: 11px; }
+  .sw i { display: block; height: 28px; border-radius: 4px; border: 1px solid #888; margin-bottom: 2px; }
+  .panel { margin: 4px 12px 12px; border: 1px solid #888; }
+  .panel.light { background: #fff; color: #222; }
+  .panel.dark { background: #1d1824; color: #eee; }
+  .panel h3 { margin: 6px 10px 0; font-size: 13px; }
+  .cy { height: 270px; }
+  #summary { margin: 4px 12px; font-weight: 600; }
+</style></head>
+<body>
+<p id="summary">running...</p>
+<h2>24 swatches</h2><div id="sheet"></div>
+<h2>Bottom band stripe + size code (6 px band, bicolor = two halves)</h2>
+<div class="panel light"><h3>Light mode</h3><div class="cy" id="cyLight"></div></div>
+<div class="panel dark"><h3>Dark mode</h3><div class="cy" id="cyDark"></div></div>
+<script src="../vendor/cytoscape.min.js"></script>
+<script src="../vendor/dagre.min.js"></script>
+<script src="../vendor/cytoscape-dagre.js"></script>
+<script src="../lineage-swatches.js"></script>
+<script>
+"use strict";
+const THEMES = {
+  light: { nodeBg: "#e8dcf4", text: "#222", border: "#8d6bb5", edge: "#9a91a6" },
+  dark:  { nodeBg: "#3b2c4d", text: "#eee", border: "#a98ad0", edge: "#9a91a6" },
+};
+const bad = [];
+document.getElementById("sheet").innerHTML = COLOR_SWATCHES.map((s) => `<div class="sw"><i style="background:${s.hex}"></i>${s.label}</div>`).join("");
+
+// sample cultivars: [name, swatch A, swatch B (bicolor) or null, size code]
+const SAMPLE = [
+  ["Rob's Dandy Lion", "pink", null, "SM"],
+  ["Optimara Little Maya", "white", "pink", "M"],
+  ["Ness' Crinkle Blue", "blue-dark", "white", "S"],
+  ["Bristol's Wine Cooler", "wine", null, "L"],
+  ["Pixie Blue", "blue-light", null, ""],
+  ["Lavender Lace Romance", "lavender", "purple-dark", "SMT"],
+  ["Mac's Orchid Bells", "orchid", "fuchsia", "SM"],
+  ["No color recorded", null, null, "S"],
+  ["Sunny Day Yellow", "yellow", "green", "S"],
+];
+const BAND = 6;
+function svgBand(a, b) {   // stripe stretched over the node width: 1 or 2 halves, with a faint top line so white shows on pale nodes
+  const r = (x, w, c) => `<rect x="${x}" y="0" width="${w}" height="${BAND}" fill="${c}"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="${BAND}" viewBox="0 0 100 ${BAND}" preserveAspectRatio="none">` +
+    (b ? r(0, 50, a) + r(50, 50, b) : r(0, 100, a)) +
+    `<rect x="0" y="0" width="100" height="1" fill="#000" fill-opacity="0.35"/></svg>`;
+  return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+}
+function build(container, t) {
+  const els = SAMPLE.map((s, i) => {
+    const [name, a, b, size] = s;
+    const d = { id: "n" + i, label: size ? name + "\n" + size : name };
+    if (a) { d.img = svgBand(SWATCH_HEX[a], b ? SWATCH_HEX[b] : null); d.stripe = 1; }
+    return { data: d };
+  });
+  const edges = [[0,1],[0,2],[1,3],[1,4],[2,5],[2,6],[4,7],[4,8]].map(([s, e]) => ({ data: { id: s + ">" + e, source: "n" + s, target: "n" + e } }));
+  const style = [
+    { selector: "node", style: { label: "data(label)", "font-size": 12, color: t.text, "text-valign": "center", "text-halign": "center",
+        "text-wrap": "wrap", "text-max-width": 110, shape: "round-rectangle", width: "label", height: "label", padding: "8px",
+        "background-color": t.nodeBg, "border-width": 1, "border-color": t.border } },
+    { selector: "edge", style: { width: 2, "curve-style": "bezier", "target-arrow-shape": "triangle", "line-color": t.edge, "target-arrow-color": t.edge } },
+    { selector: "node[stripe]", style: { "background-image": "data(img)", "background-width": "100%", "background-height": BAND + "px",
+        "background-position-x": "0%", "background-position-y": "100%", "background-fit": "none", "background-clip": "node", "background-image-opacity": 1 } },
+  ];
+  return cytoscape({ container, elements: [...els, ...edges], style, layout: { name: "dagre", rankDir: "TB", nodeSep: 14, rankSep: 28, padding: 10 }, userZoomingEnabled: false });
+}
+let cs = [];
+try { cytoscape.use(cytoscapeDagre); cs = [build(document.getElementById("cyLight"), THEMES.light), build(document.getElementById("cyDark"), THEMES.dark)]; }
+catch (e) { bad.push("draw failed: " + e.message); }
+setTimeout(() => {
+  if (cs.length !== 2 || cs.some((c) => c.nodes().length !== 9)) bad.push("node count");
+  document.getElementById("summary").textContent = bad.length ? "FAIL: " + bad.join("; ") : "drawn (inspect the screenshot)";
+  document.title = bad.length ? "FAIL" : "PASS";
+}, 800);
+</script></body></html>

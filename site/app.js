@@ -648,7 +648,11 @@ function renderCultivar(app, id) {
         <button type="button" id="v-graph" aria-pressed="true">Graph</button>
       </span>
       <button type="button" class="secondary" id="fit">Fit to view</button>
+      <span class="show-toggles" role="group" aria-label="Show on the diagram">Show:
+        <label><input type="checkbox" id="show-color"> Color</label>
+        <label><input type="checkbox" id="show-size"> Size</label></span>
     </div>
+    ${linKeyHtml()}
     <div id="graph" role="img" aria-label="Lineage graph for ${esc(c.name)}"></div>
     <div id="outline" hidden></div>
     <div class="legend" aria-hidden="true"><span class="seed">seed parent</span><span class="pollen">pollen parent</span>${isSp ? "" : `<span class="sport">sport of</span>`}<span class="unordered">parent, role not stated</span></div>
@@ -663,6 +667,10 @@ function renderCultivar(app, id) {
     $("#" + k + "-depth").innerHTML = DEPTHS[k].map((n) => `<option value="${n}"${n === st.depth[k] ? " selected" : ""}>${n || "All"}</option>`).join("");
     $("#" + k + "-depth").addEventListener("change", (e) => { st.depth[k] = parseInt(e.target.value, 10); draw(); });
   }
+  const showColor = $("#show-color"), showSize = $("#show-size");
+  showColor.checked = linShow.color; showSize.checked = linShow.size;
+  showColor.addEventListener("change", () => { linShow.color = showColor.checked; saveLinShow(); applyLinShow(); });
+  showSize.addEventListener("change", () => { linShow.size = showSize.checked; saveLinShow(); draw(); });   // a second line changes the node size, so lay out again
   const draw = () => {
     const both = st.dir === "both";
     const upN = st.dir === "dec" ? 0 : (st.depth.anc || 40), downN = st.dir === "anc" ? 0 : (st.depth.dec || 40);
@@ -674,6 +682,7 @@ function renderCultivar(app, id) {
     $("#v-graph").setAttribute("aria-pressed", st.view === "graph");
     $("#graph").hidden = st.view !== "graph";
     $("#outline").hidden = st.view !== "list";
+    applyLinShow();
     $("#fit").hidden = st.view !== "graph";
     $(".legend").hidden = st.view !== "graph";
     $("#graph-msg").textContent = "";
@@ -717,7 +726,7 @@ function drawOutline(id, dir, maxDepth, box) {
   const all = [...ids];
   for (let i = 0; i < all.length; i += 400) {
     const part = all.slice(i, i + 400);
-    const stmt = db.prepare(`SELECT id, name, kind FROM cultivars WHERE id IN (${part.map(() => "?").join(",")})`);
+    const stmt = db.prepare(`SELECT id, name, kind, color, size_class, color_swatch, color_swatch2, size_code FROM cultivars WHERE id IN (${part.map(() => "?").join(",")})`);
     stmt.bind(part);
     while (stmt.step()) { const r = stmt.getAsObject(); info.set(r.id, r); }
     stmt.free();
@@ -760,7 +769,7 @@ function drawOutline(id, dir, maxDepth, box) {
         if (o.length) tag += `<span class="ol-other">&times; ${o.map((x) => esc(x.name)).join(", ")}</span>`;
       }
     }
-    const nameHtml = nid === id ? `<strong>${esc(n.name)}</strong>` : linkCultivar(nid, n.name);
+    const nameHtml = traitDot(n) + (nid === id ? `<strong>${esc(n.name)}</strong>` : linkCultivar(nid, n.name)) + traitSize(n);
     const repeat = kids.length && expanded.has(nid);
     if (!kids.length || repeat) {
       return `<div class="ol-row leaf${cls}" data-cid="${esc(nid)}">${tag}${nameHtml}${repeat ? ` <a class="ol-again" href="#" data-goto="${esc(nid)}">branch shown above</a>` : ""}</div>`;
@@ -872,6 +881,55 @@ function fanCap(focus, edges, msgEl) {
   return kept.filter((e) => seen.has(e.parent_id) && seen.has(e.child_id));
 }
 
+/* ------------------------------------------------------------------ traits on the diagram (plan: notes/lineage-diagram-plan.md) */
+const BAND_PX = 6;
+const LIN_SHOW_KEY = "lineage-show";
+const linShow = (() => {
+  try { const v = JSON.parse(localStorage.getItem(LIN_SHOW_KEY)); return { color: v.color !== false, size: v.size !== false }; }
+  catch (e) { return { color: true, size: true }; }
+})();
+function saveLinShow() { try { localStorage.setItem(LIN_SHOW_KEY, JSON.stringify(linShow)); } catch (e) { /* storage may be blocked */ } }
+function nodeLabel(name, size) { return linShow.size && size ? name + "\n" + size : name; }
+const _bands = new Map();
+/** The stripe along the bottom of a graph node: one swatch, or two halves for a bicolor (a faint top line keeps white visible). */
+function bandImage(a, b) {
+  const key = a + "|" + (b || "");
+  if (!_bands.has(key)) {
+    const r = (x, w, c) => `<rect x="${x}" y="0" width="${w}" height="${BAND_PX}" fill="${c}"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="${BAND_PX}" viewBox="0 0 100 ${BAND_PX}" preserveAspectRatio="none">` +
+      (b ? r(0, 50, SWATCH_HEX[a]) + r(50, 50, SWATCH_HEX[b]) : r(0, 100, SWATCH_HEX[a])) +
+      `<rect x="0" y="0" width="100" height="1" fill="#000" fill-opacity="0.35"/></svg>`;
+    _bands.set(key, "data:image/svg+xml;utf8," + encodeURIComponent(svg));
+  }
+  return _bands.get(key);
+}
+/** Outline view: a small dot (two halves for a bicolor) before the name, and the size code after it. */
+function traitDot(n) {
+  if (!n.color_swatch) return "";
+  const a = SWATCH_HEX[n.color_swatch], b = n.color_swatch2 ? SWATCH_HEX[n.color_swatch2] : null;
+  const bg = b ? `linear-gradient(to right, ${a} 50%, ${b} 50%)` : a;
+  return `<span class="ol-dot" style="background:${bg}" title="${esc(n.color || "")}"></span>`;
+}
+function traitSize(n) { return n.size_code ? `<span class="ol-size" title="${esc(n.size_class || "")}">${esc(n.size_code)}</span>` : ""; }
+/** Applies the Show: Color / Size choices to what is on screen (the size choice redraws, see the lineage page). */
+function applyLinShow() {
+  const o = $("#outline");
+  if (o) { o.classList.toggle("hide-color", !linShow.color); o.classList.toggle("hide-size", !linShow.size); }
+  if (cy) cy.batch(() => cy.nodes().forEach((n) => n.data("band", n.data("img") && linShow.color ? 1 : 0)));
+}
+/** The "Key" drop-down: what the size abbreviations and the stripe colors mean. */
+function linKeyHtml() {
+  return `<details class="lin-key"><summary>Key to colors and abbreviations</summary>
+    <div class="key-body">
+      <div><h3>Size</h3>
+        <ul class="key-sizes">${SIZE_KEY.map((k) => `<li><b>${esc(k.code)}</b> ${esc(k.name)}</li>`).join("")}</ul>
+        <p class="muted small">The size class is shown under the name. T after a size means a trailer.</p></div>
+      <div><h3>Blossom color</h3>
+        <p class="muted small">The stripe under a name is the blossom color; a bicolor has two halves. No stripe means no color is recorded or it was not recognized. Hover over a name (or press and hold on a phone) for the exact wording.</p>
+        <ul class="key-colors">${COLOR_SWATCHES.map((c) => `<li><i style="background:${c.hex}"></i>${esc(c.label)}</li>`).join("")}</ul></div>
+    </div></details>`;
+}
+
 function drawGraph(id, up, down) {
   const msg = $("#graph-msg");
   msg.textContent = "";
@@ -894,7 +952,7 @@ function drawGraph(id, up, down) {
   container.innerHTML = "";
   const moreNodes = edges.filter((e) => e.more).map((e) => ({ id: e.child_id, n: e.more }));
   const list = [...ids].filter((x) => !x.startsWith("more:"));
-  const stmt = db.prepare(`SELECT id, name, kind FROM cultivars WHERE id IN (${list.map(() => "?").join(",")})`);
+  const stmt = db.prepare(`SELECT id, name, kind, color, size_class, color_swatch, color_swatch2, size_code FROM cultivars WHERE id IN (${list.map(() => "?").join(",")})`);
   stmt.bind(list);
   const info = [];
   while (stmt.step()) info.push(stmt.getAsObject());
@@ -910,7 +968,8 @@ function drawGraph(id, up, down) {
     if (!parentRole.has(e.parent_id) || e.depth < parentDepth.get(e.parent_id)) { parentRole.set(e.parent_id, e.role); parentDepth.set(e.parent_id, e.depth); }
   }
   const els = [
-    ...info.map((n) => ({ data: { id: n.id, label: n.name, kind: n.kind, focus: n.id === id ? 1 : 0, prole: parentRole.get(n.id) || "" } })),
+    ...info.map((n) => ({ data: { id: n.id, label: nodeLabel(n.name, n.size_code), nm: n.name, kind: n.kind, focus: n.id === id ? 1 : 0, prole: parentRole.get(n.id) || "",
+        img: n.color_swatch ? bandImage(n.color_swatch, n.color_swatch2) : "", band: n.color_swatch && linShow.color ? 1 : 0, tipColor: n.color || "", tipSize: n.size_class || "" } })),
     ...moreNodes.map((m) => ({ data: { id: m.id, label: `+${m.n} more`, kind: "more", focus: 0 } })),
     ...edges.map((e) => ({ data: { id: `${e.parent_id}>${e.child_id}:${e.role}`, source: e.parent_id, target: e.child_id, role: e.role, certainty: e.certainty } })),
   ];
@@ -932,6 +991,8 @@ function drawGraph(id, up, down) {
       { selector: 'node[prole="pollen"]', style: { "border-style": "dashed", "border-width": 3, "border-color": color.pollen } },
       { selector: 'node[prole="sport"]', style: { "border-style": "dotted", "border-width": 3, "border-color": color.sport } },
       { selector: 'node[prole="unordered"]', style: { "border-style": "solid", "border-width": 2, "border-color": color.unordered } },
+      { selector: "node[band = 1]", style: { "background-image": "data(img)", "background-width": "100%", "background-height": BAND_PX + "px",
+          "background-position-x": "0%", "background-position-y": "100%", "background-fit": "none", "background-clip": "node", "background-image-opacity": 1 } },
       { selector: "node[focus = 1]", style: { "border-width": 3, "border-color": v("--accent"), "font-weight": "bold" } },
       { selector: "edge", style: { width: 2, "curve-style": "bezier", "target-arrow-shape": "triangle", "arrow-scale": 0.9,
           "line-color": color.unordered, "target-arrow-color": color.unordered } },
@@ -964,6 +1025,27 @@ function drawGraph(id, up, down) {
   }
   cy.on("mouseover", "node", () => { container.style.cursor = "pointer"; });
   cy.on("mouseout", "node", () => { container.style.cursor = ""; });
+  // Tooltip with the full color and size text: hover with a mouse, long-press on touch (a tap still opens the cultivar).
+  const tip = document.createElement("div");
+  tip.className = "graph-tip"; tip.hidden = true; tip.setAttribute("role", "status");
+  container.appendChild(tip);
+  const hideTip = () => { tip.hidden = true; };
+  const showTip = (n) => {
+    if (n.data("kind") === "more") return;
+    tip.textContent = "";
+    const b = document.createElement("strong"); b.textContent = n.data("nm"); tip.appendChild(b);
+    const line = (k, v) => { const d = document.createElement("div"); d.textContent = k + ": " + v; tip.appendChild(d); };
+    if (n.data("tipColor")) line("Color", n.data("tipColor"));
+    if (n.data("tipSize")) line("Size", n.data("tipSize"));
+    if (!n.data("tipColor") && !n.data("tipSize")) { const d = document.createElement("div"); d.className = "muted"; d.textContent = "No color or size recorded"; tip.appendChild(d); }
+    tip.hidden = false;
+    const rp = n.renderedPosition(), cw = container.clientWidth, w = tip.offsetWidth;
+    tip.style.left = Math.max(4, Math.min(rp.x - w / 2, cw - w - 4)) + "px";
+    tip.style.top = Math.max(4, Math.min(rp.y + n.renderedOuterHeight() / 2 + 6, container.clientHeight - tip.offsetHeight - 4)) + "px";
+  };
+  if (WHEEL_GATED) { cy.on("mouseover", "node", (e) => showTip(e.target)); cy.on("mouseout", "node", hideTip); }
+  cy.on("taphold", "node", (e) => showTip(e.target));
+  cy.on("tap pan zoom drag", hideTip);
 }
 
 /* ------------------------------------------------------------------ person page */

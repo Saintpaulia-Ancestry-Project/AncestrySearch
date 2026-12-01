@@ -18,6 +18,13 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - [ ] Record Hector's group agreement in `notes/`.
 - [ ] Name CC BY-NC-SA in the ANZ permission request and in photo permissions.
 
+## Lineage diagram traits (plan: `notes/lineage-diagram-plan.md`)
+- [x] Color stripe (24 swatches, bottom band), size code, Show toggles, tooltip, Key drop-down, outline dot/size (built 2026-12-01, uncommitted).
+- [ ] User to review the look on real lineages (light and dark), then commit with both sqlite files + xlsx (deploy rule).
+- [ ] User to place orchid / fuchsia / lavender (and mauve, lilac) in `data/color_words.csv`; 14 color texts get no stripe (Multicolor, Gray, ...).
+- [ ] Next ideas: trait highlighting (dim non-matching nodes), repeated-ancestor badge, hexagon for species, camera marker. No leaf type (decided).
+- [ ] Same treatment in the Hybridizer app lineage view (site/mycrosses).
+
 ## Hybridizer app (`site/mycrosses/`)
 - [ ] **Phone and device tests, then push the 10 held local commits** (service worker, install, Web Share Target, shared folder,
   QR direct link). Not yet tested on real devices: the folder picker and permission prompt (Android Chrome, kept after a browser
