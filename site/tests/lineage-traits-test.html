@@ -55,12 +55,47 @@ async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() -
   cy().emit("tap");
   ok("tooltip hides on tap", tip.hidden);
 
+  // Trait highlighting (graph)
+  const hl = d().getElementById("hl");
+  ok("Highlight has color and size options", hl.querySelectorAll('option[value^="hue:"]').length === 13 && hl.querySelectorAll('option[value^="size:"]').length === 9,
+     [hl.querySelectorAll('option[value^="hue:"]').length, hl.querySelectorAll('option[value^="size:"]').length]);
+  const setHl = async (v) => { hl.value = v; hl.dispatchEvent(new Event("change")); await wait(200); };
+  const trs = () => cy().nodes().map((n) => [n.data("tr") || "", n.hasClass("dim")]);
+  ok("nothing dimmed by default", trs().every((t) => !t[1]));
+  await setHl("hue:pink");
+  const pinkNodes = trs().filter((t) => t[0].includes("hue:pink"));
+  ok("pink matches exist in this lineage", pinkNodes.length >= 2, pinkNodes.length);
+  ok("pink nodes stay bright, the rest fade", trs().every((t) => t[0].split(" ").includes("hue:pink") === !t[1]));
+  ok("a bicolor with pink in one half matches (focus is Pink/purple)", !focus().hasClass("dim"));
+  ok("edges of faded nodes fade", cy().edges().every((e) => e.hasClass("dim") === (e.source().hasClass("dim") || e.target().hasClass("dim"))));
+  ok("count shown", /^\d+ of \d+ highlighted$/.test(d().getElementById("hl-count").textContent), d().getElementById("hl-count").textContent);
+  await setHl("size:S");
+  ok("size highlight matches by code", trs().every((t) => t[0].split(" ").includes("size:S") === !t[1]));
+  await setHl("hue:yellow");
+  ok("a color nobody has fades everything", trs().every((t) => t[1]));
+  await setHl("");
+  ok("None clears it", trs().every((t) => !t[1]) && d().getElementById("hl-count").textContent === "");
+  await setHl("hue:pink");
+  ss.checked = false; ss.dispatchEvent(new Event("change")); await wait(600);
+  ss.checked = true; ss.dispatchEvent(new Event("change")); await wait(600);
+  ok("highlight survives a redraw", cy().nodes().some((n) => n.hasClass("dim")) && cy().nodes().some((n) => !n.hasClass("dim")));
+
   // Outline view
   d().getElementById("v-list").click();
   ok("outline renders", !!(await until(() => d().querySelector("#outline .ol-row, #outline .ol-node"))));
   const dot = d().querySelector("#outline .ol-dot"), sz = d().querySelector("#outline .ol-size");
   ok("outline has a color dot", !!dot && /linear-gradient|rgb/.test(dot.getAttribute("style")));
   ok("focus row has a bicolor dot and size", d().querySelector("#outline .ol-dot[style*='linear-gradient']") && sz && sz.textContent.length > 0);
+  // highlighting in the outline (pink is still selected)
+  const rows = () => [...d().querySelectorAll("#outline [data-trait]")];
+  ok("outline rows carry traits", rows().length > 3 && rows().some((r) => r.dataset.trait.includes("hue:")));
+  ok("outline fades rows without pink", rows().every((r) => r.dataset.trait.split(" ").includes("hue:pink") === !r.classList.contains("ol-dim")));
+  ok("no count in the outline", d().getElementById("hl-count").textContent === "");
+  const closed = d().querySelector("#outline details.ol-node:not([open])");
+  if (closed) { closed.open = true; await wait(400);
+    ok("rows opened later are highlighted too", rows().every((r) => r.dataset.trait.split(" ").includes("hue:pink") === !r.classList.contains("ol-dim"))); }
+  hl.value = ""; hl.dispatchEvent(new Event("change")); await wait(200);
+  ok("outline highlight clears", rows().every((r) => !r.classList.contains("ol-dim")));
   ss.checked = false; ss.dispatchEvent(new Event("change")); await wait(300);
   ok("outline hides sizes with the toggle", d().getElementById("outline").classList.contains("hide-size") && getComputedStyle(d().querySelector("#outline .ol-size")).display === "none");
   sc.checked = false; sc.dispatchEvent(new Event("change")); await wait(200);

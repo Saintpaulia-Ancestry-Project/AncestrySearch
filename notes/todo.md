@@ -22,7 +22,8 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - [x] Color stripe (24 swatches, bottom band), size code, Show toggles, tooltip, Key drop-down, outline dot/size (built 2026-12-01, uncommitted).
 - [ ] User to review the look on real lineages (light and dark), then commit with both sqlite files + xlsx (deploy rule).
 - [ ] User to place orchid / fuchsia / lavender (and mauve, lilac) in `data/color_words.csv`; 14 color texts get no stripe (Multicolor, Gray, ...).
-- [ ] Next ideas: trait highlighting (dim non-matching nodes), repeated-ancestor badge, hexagon for species, camera marker. No leaf type (decided).
+- [x] Trait highlighting built 2026-12-01 (Highlight drop-down: 13 color hues + 9 sizes; graph and outline; 41 checks in tests/lineage-traits-test.html).
+- [ ] Next ideas: repeated-ancestor badge, hexagon for species, camera marker. No leaf type (decided).
 - [ ] Same treatment in the Hybridizer app lineage view (site/mycrosses).
 
 ## Hybridizer app (`site/mycrosses/`)

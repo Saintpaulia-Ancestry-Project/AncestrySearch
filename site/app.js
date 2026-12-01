@@ -651,6 +651,8 @@ function renderCultivar(app, id) {
       <span class="show-toggles" role="group" aria-label="Show on the diagram">Show:
         <label><input type="checkbox" id="show-color"> Color</label>
         <label><input type="checkbox" id="show-size"> Size</label></span>
+      <label class="hl-pick">Highlight <select id="hl">${linHlOptions()}</select></label>
+      <span class="muted small" id="hl-count" role="status"></span>
     </div>
     ${linKeyHtml()}
     <div id="graph" role="img" aria-label="Lineage graph for ${esc(c.name)}"></div>
@@ -667,6 +669,8 @@ function renderCultivar(app, id) {
     $("#" + k + "-depth").innerHTML = DEPTHS[k].map((n) => `<option value="${n}"${n === st.depth[k] ? " selected" : ""}>${n || "All"}</option>`).join("");
     $("#" + k + "-depth").addEventListener("change", (e) => { st.depth[k] = parseInt(e.target.value, 10); draw(); });
   }
+  linHl = "";    // a highlight lasts for this page only
+  $("#hl").addEventListener("change", (e) => { linHl = e.target.value; applyHighlight(); });
   const showColor = $("#show-color"), showSize = $("#show-size");
   showColor.checked = linShow.color; showSize.checked = linShow.size;
   showColor.addEventListener("change", () => { linShow.color = showColor.checked; saveLinShow(); applyLinShow(); });
@@ -703,6 +707,7 @@ function renderCultivar(app, id) {
         drawOutline(id, dir, n, sec);
       }
     }
+    applyHighlight();
   };
   for (const k of ["anc", "dec", "both"]) $("#tab-" + k).addEventListener("click", () => { st.dir = k; draw(); });
   $("#v-list").addEventListener("click", () => { st.view = "list"; draw(); });
@@ -772,13 +777,13 @@ function drawOutline(id, dir, maxDepth, box) {
     const nameHtml = traitDot(n) + (nid === id ? `<strong>${esc(n.name)}</strong>` : linkCultivar(nid, n.name)) + traitSize(n);
     const repeat = kids.length && expanded.has(nid);
     if (!kids.length || repeat) {
-      return `<div class="ol-row leaf${cls}" data-cid="${esc(nid)}">${tag}${nameHtml}${repeat ? ` <a class="ol-again" href="#" data-goto="${esc(nid)}">branch shown above</a>` : ""}</div>`;
+      return `<div class="ol-row leaf${cls}" data-cid="${esc(nid)}" data-trait="${esc(traitTokens(n))}">${tag}${nameHtml}${repeat ? ` <a class="ol-again" href="#" data-goto="${esc(nid)}">branch shown above</a>` : ""}</div>`;
     }
     expanded.add(nid);
     const open = level < openLevels;
     const sub = new Set(path); sub.add(nid);
     return `<details class="ol-node${cls}" data-cid="${esc(nid)}" data-level="${level}"${open ? " open data-filled=\"1\"" : ""}>
-      <summary>${tag}${nameHtml}<span class="ol-count">${kids.length} ${noun(kids.length)}</span></summary>
+      <summary data-trait="${esc(traitTokens(n))}">${tag}${nameHtml}<span class="ol-count">${kids.length} ${noun(kids.length)}</span></summary>
       <div class="ol-kids">${open ? kids.map((k) => row(k.id, k, nid, level + 1, sub)).join("") : ""}</div></details>`;
   }
 
@@ -792,6 +797,7 @@ function drawOutline(id, dir, maxDepth, box) {
     for (let p = det.parentElement; p && p !== box; p = p.parentElement) if (p.dataset && p.dataset.cid) path.add(p.dataset.cid);
     const kids = (next.get(det.dataset.cid) || []).filter((k) => !path.has(k.id));
     det.querySelector(":scope > .ol-kids").innerHTML = kids.map((k) => row(k.id, k, det.dataset.cid, parseInt(det.dataset.level, 10) + 1, path)).join("");
+    applyHighlight();
   }
   // "toggle" does not bubble, so listen in the capture phase
   box.addEventListener("toggle", (e) => { if (e.target.open && e.target.matches("details.ol-node")) fill(e.target); }, true);
@@ -917,6 +923,37 @@ function applyLinShow() {
   if (o) { o.classList.toggle("hide-color", !linShow.color); o.classList.toggle("hide-size", !linShow.size); }
   if (cy) cy.batch(() => cy.nodes().forEach((n) => n.data("band", n.data("img") && linShow.color ? 1 : 0)));
 }
+/* Trait highlighting: pick a color or a size and everything else fades back (graph: classes on the nodes, outline: a class on the
+   rows). Matching uses only what is already loaded; a color matches every shade ("pink" = light, medium and dark pink, either half of a bicolor). */
+let linHl = "";   // "" | "hue:pink" | "size:SM"
+const swatchHue = (k) => k.split("-")[0];
+function traitTokens(n) {
+  const t = [];
+  for (const k of [n.color_swatch, n.color_swatch2]) if (k) t.push("hue:" + swatchHue(k));
+  if (n.size_code) t.push("size:" + n.size_code);
+  return t.join(" ");
+}
+function linHlOptions() {
+  const hues = [];
+  for (const c of COLOR_SWATCHES) { const h = swatchHue(c.key); if (!hues.some((x) => x[0] === h)) hues.push([h, c.label.replace(/^(Light|Dark) /, "")]); }
+  return `<option value="">None</option>
+    <optgroup label="Blossom color">${hues.map(([h, l]) => `<option value="hue:${h}">${esc(l)}</option>`).join("")}</optgroup>
+    <optgroup label="Size">${SIZE_KEY.map((k) => `<option value="size:${k.code}">${esc(k.code)} ${esc(k.name)}</option>`).join("")}</optgroup>`;
+}
+function applyHighlight() {
+  const on = !!linHl, has = (tokens) => (tokens || "").split(" ").includes(linHl);
+  const count = $("#hl-count");
+  if (cy) cy.batch(() => {
+    cy.nodes().forEach((n) => n.toggleClass("dim", on && !has(n.data("tr"))));
+    cy.edges().forEach((e) => e.toggleClass("dim", on && (e.source().hasClass("dim") || e.target().hasClass("dim"))));
+  });
+  const out = $("#outline");
+  if (out) out.querySelectorAll("[data-trait]").forEach((el) => el.classList.toggle("ol-dim", on && !has(el.dataset.trait)));
+  if (count) {
+    if (!on || !cy) count.textContent = "";
+    else { const ns = cy.nodes().filter((n) => n.data("kind") !== "more"); count.textContent = `${ns.filter((n) => !n.hasClass("dim")).length} of ${ns.length} highlighted`; }
+  }
+}
 /** The "Key" drop-down: what the size abbreviations and the stripe colors mean. */
 function linKeyHtml() {
   return `<details class="lin-key"><summary>Key to colors and abbreviations</summary>
@@ -968,7 +1005,7 @@ function drawGraph(id, up, down) {
     if (!parentRole.has(e.parent_id) || e.depth < parentDepth.get(e.parent_id)) { parentRole.set(e.parent_id, e.role); parentDepth.set(e.parent_id, e.depth); }
   }
   const els = [
-    ...info.map((n) => ({ data: { id: n.id, label: nodeLabel(n.name, n.size_code), nm: n.name, kind: n.kind, focus: n.id === id ? 1 : 0, prole: parentRole.get(n.id) || "",
+    ...info.map((n) => ({ data: { id: n.id, label: nodeLabel(n.name, n.size_code), nm: n.name, tr: traitTokens(n), kind: n.kind, focus: n.id === id ? 1 : 0, prole: parentRole.get(n.id) || "",
         img: n.color_swatch ? bandImage(n.color_swatch, n.color_swatch2) : "", band: n.color_swatch && linShow.color ? 1 : 0, tipColor: n.color || "", tipSize: n.size_class || "" } })),
     ...moreNodes.map((m) => ({ data: { id: m.id, label: `+${m.n} more`, kind: "more", focus: 0 } })),
     ...edges.map((e) => ({ data: { id: `${e.parent_id}>${e.child_id}:${e.role}`, source: e.parent_id, target: e.child_id, role: e.role, certainty: e.certainty } })),
@@ -1001,6 +1038,8 @@ function drawGraph(id, up, down) {
       { selector: 'edge[role="sport"]', style: { "line-color": color.sport, "target-arrow-color": color.sport, "line-style": "dotted", width: 3 } },
       { selector: 'edge[role="unordered"]', style: { "line-style": "solid", width: 2, "line-color": color.unordered, "target-arrow-color": color.unordered } },
       { selector: 'edge[certainty != "known"]', style: { opacity: 0.55 } },
+      { selector: "node.dim", style: { opacity: 0.2 } },     // trait highlighting: what does not match fades back
+      { selector: "edge.dim", style: { opacity: 0.1 } },
     ],
   });
   if (isNarrow()) {   // dagre lays out synchronously, so the layout is already done here

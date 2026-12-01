@@ -237,7 +237,7 @@ in reports/historical/ (layout: reports/README.md); only outstanding_checks and 
   build_db.py stores them as cultivars.color_swatch, color_swatch2, size_code. site/lineage-swatches.js holds the palette and size key
   (scripts/test_traits.py checks it against the parser). The graph draws a 6 px bottom band + size on a second label line, the outline a dot + chip;
   Show: Color / Size toggles, a tooltip (hover / long-press) and a 'Key to colors and abbreviations' drop-down. NO leaf type (user decision).
-  Tests: `python scripts/test_traits.py`, `scripts/run_browser_test.py tests/lineage-traits-test.html`. Open: trait highlighting, Hybridizer app.
+  Tests: `python scripts/test_traits.py`, `scripts/run_browser_test.py tests/lineage-traits-test.html`. Highlight drop-down (color hue or size; everything else fades; graph and outline; not remembered). Open: Hybridizer app.
 
 - scripts/export_ancestry_xlsx.py: writes site/downloads/AfricanVioletAncestry.xlsx (COMMITTED so local clones have
   it; the Pages workflow also regenerates it; needs openpyxl. Re-run after every build_db.py that changes data). Sheets: Ancestry (every cultivar with >=1 parentage row; seed/pollen/other

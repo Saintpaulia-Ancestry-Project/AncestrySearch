@@ -335,3 +335,5 @@ label[hidden], .gen-word[hidden] { display: none; }
 .graph-tip { position: absolute; z-index: 6; max-width: 240px; padding: 6px 10px; border-radius: 8px; font-size: 0.85rem; line-height: 1.35; pointer-events: none;
   background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 .graph-tip[hidden] { display: none; }
+.hl-pick { display: inline-flex; gap: 6px; align-items: center; }
+.ol-dim { opacity: 0.3; }
