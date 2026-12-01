@@ -11,7 +11,7 @@ Have photos of cultivars that are in this database? Send them here. You can choo
 
 ## Good to know
 
-- Photos are shrunk on your device (1600 pixels on the longest side) and camera data such as the location is removed before they are sent.
+- Your photos are shrunk (to 1600 pixels on the longest side) and camera data, such as location, is removed.
 - Up to 10 photos per cultivar in one go. Large batches are sent in several parts, so keep the page open until it says thank you.
 - Photos are published under CC BY-NC-SA 4.0 with your credit, like the rest of the database. If a photo was taken by someone else, type that photographer's name under the photo.
 - Only send photos you have the right to share. Please send photos of the cultivar itself, in bloom or showing its foliage, with nothing private in the background.

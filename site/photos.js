@@ -61,7 +61,7 @@ function renderPhotos(app) {
     <datalist id="dl-pk"></datalist>
     <form id="pform" novalidate onsubmit="return false">
       <section class="panel" id="p-drop"><h2>Your photos</h2>
-        <p class="hint">JPEG, PNG or WebP. Name each file after its cultivar (<code>Abbey Road.jpg</code>; <code>Abbey Road 2.jpg</code> for a second photo) and the page matches it for you. Photos are shrunk on your device (1600 pixels on the longest side) and camera data such as the location is removed before they are sent.</p>
+        <p class="hint">JPEG, PNG or WebP. Name each file after its cultivar (<code>Abbey Road.jpg</code>; <code>Abbey Road 2.jpg</code> for a second photo) and the page matches it for you. Your photos are shrunk (to 1600 pixels on the longest side) and camera data, such as location, is removed.</p>
         <p><label class="btn secondary small">Choose photos<input type="file" id="p-files" accept="image/*" multiple hidden></label>
           <span class="muted">or drop them here</span></p>
       </section>

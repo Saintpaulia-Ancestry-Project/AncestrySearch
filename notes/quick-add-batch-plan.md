@@ -29,3 +29,7 @@ Replaces the one-entry `#/quick` (notes/quick-add-plan.md has the single-entry g
 - A live Send of a few lines with crosses, then `import_submissions.py ingest` / `check_submissions.py` on the export to see the parent flags.
 - A line with NO registration number, date or hybridizer has no marker for where the name ends: the page warns and the name is typed by hand.
 - Rebuild the sqlite files (pages table: quick.md, contribute.md changed) before the next push (deploy rule).
+
+## Layout (2026-12-01, user chose option 3 of five)
+- Short lede (data/pages/quick.md), then a two-column area: 'Your list' (example line, empty paste box with a short placeholder, default hybridizer) and a sticky 'Format cheat sheet' (`quickCheatSheet()` in quickadd.js; CSS `.entry-grid`, `.cheat`, `.tag`, `.sample` in style.css). Below 900px wide the cheat sheet stacks under the box.
+- The long explanation moved from quick.md into the cheat sheet (three folded sections). The same layout could be used for #/photos and #/submit later.

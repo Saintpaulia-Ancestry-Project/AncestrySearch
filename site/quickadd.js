@@ -315,26 +315,61 @@ function quickPhotoCols(r, photoNames) {
 const qfield = (label, inner, hint) => `<div class="fld"><label><span>${label}</span>${inner}</label>${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
 const qin = (r, k, attrs = "") => `<input data-r="${r.uid}" data-q="${k}" value="${esc(r.f[k])}" ${attrs}>`;
 
+/** The format cheat sheet beside the paste box. */
+function quickCheatSheet() {
+  return `<aside class="cheat" aria-label="Format cheat sheet">
+    <h2>Format cheat sheet</h2>
+    <p class="sample"><span style="background:#cfe3ff">Abbey Road</span> <span style="background:#ffe0b8">(6488)</span> <span style="background:#d6f0c9">02/21/1987</span> <span style="background:#f6d3ee">(L. Hale)</span> <span style="background:#e1e1e1">Double blue. Quilted.</span> <span style="background:#fff1a8">Standard</span> <span style="background:#ffd0d0">Cross: Seed &times; Pollen</span></p>
+    <ol>
+      <li><span class="tag t1">1</span><span><strong>Name</strong>, with an alternate name in [brackets]</span></li>
+      <li><span class="tag t2">2</span><span><strong>Registration number</strong> in parentheses (leave out if none)</span></li>
+      <li><span class="tag t3">3</span><span><strong>Date</strong> as month/day/year</span></li>
+      <li><span class="tag t4">4</span><span><strong>Hybridizer</strong> in parentheses (<code>/</code> or <code>&amp;</code> for several)</span></li>
+      <li><span class="tag t5">5</span><span><strong>Description</strong>: bloom, color, foliage</span></li>
+      <li><span class="tag t6">6</span><span><strong>Size</strong>: Miniature, Semiminiature, Small standard, Standard, Large, Trailer</span></li>
+      <li><span class="tag t7">7</span><span><strong>Cross:</strong> seed parent (mother) <strong>&times;</strong> pollen parent (father). Or <strong>Sport of:</strong> Name</span></li>
+    </ol>
+    <p class="muted" style="margin:0">Only the name is required. Use <code>?</code> for an unknown parent. You can type <code>x</code> instead of &times;.</p>
+    <details><summary>More about parents and sports</summary>
+      <p>Each parent is checked: it is in the database, on another line of your list, new (added with no details, which you can fill in later), or it has several matches and you choose the one you mean.</p>
+      <p>A sport has one parent: end the line with <code>Sport of: Name</code>. Add <code>(unsure)</code> or <code>(assumed)</code> after a parent if you are not certain.</p>
+    </details>
+    <details><summary>No number, date or hybridizer?</summary>
+      <p>Without any of them the page cannot tell where the name ends. Type the name in the Name box of that line. Everything it cannot place stays in the description.</p>
+    </details>
+    <details><summary>License and photos</summary>
+      <ul><li>The text is published under CC BY-NC-SA 4.0 with your name as the credit. A reviewer checks everything before it is added.</li>
+        <li>Photos are optional: name each file after its cultivar (<code>Abbey Road.jpg</code>).</li>
+        <li>To correct a cultivar that is already in the database, or to add more detail, use the <a href="#/submit">full form</a>.</li></ul>
+    </details>
+  </aside>`;
+}
+
 function renderQuick(app) {
   if (!quick.ready) { quickLoad(); quick.ready = true; }
   if (!quick.sid) quick.sid = makeSid();
   const pg = q1("SELECT title, body FROM pages WHERE slug = 'quick'");
   app.innerHTML = `<h1>Quick add: your cultivars</h1>
-    <div class="prose">${pg ? renderProse(pg.body) : "<p>Paste your cultivars in the AVSA list format, one per line.</p>"}</div>
+    <div class="prose lede">${pg ? renderProse(pg.body) : "<p>Paste your cultivars, one per line, in the AVSA First Class format and add the cross at the end. Check what we understood, then send.</p>"}</div>
     <datalist id="dl-qsize">${quickSizes().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
     <form id="qform" novalidate onsubmit="return false">
-      <section class="panel"><h2>Your list</h2>
-        <div class="fld"><label><span>Paste or type your cultivars, one per line, in the AVSA First Class format</span>
-          <textarea id="q-text" rows="8" placeholder="Abbey Road (6488) 02/21/1987 (L. Hale) Double blue-purple/white ruffled edge. Variegated medium green, pink and white, quilted. Standard Cross: Rob's Ember Glow × Blue Boy">${esc(quick.text)}</textarea></label>
-          <span class="hint">Name, (registration number), date as month/day/year, (hybridizer), description and size. Add <strong>Cross: Seed parent × Pollen parent</strong> (or <strong>Sport of: Name</strong>) at the end of the line. Only the name is required.</span></div>
-        ${qfield("Hybridizer for every line that has none", `<input id="q-defhyb" value="${esc(quick.defHyb)}" autocomplete="off">`, "Surname, Given (for example Hale, L.). Leave empty if every line has its own hybridizer.")}
-      </section>
+      <div class="entry-grid">
+        <section class="panel"><h2>Your list</h2>
+          <p class="muted" style="margin:0 0 6px">Each line looks like this:</p>
+          <p class="sample">Abbey Road (6488) 02/21/1987 (L. Hale) Double blue-purple/white ruffled edge. Variegated medium green, pink and white, quilted. Standard Cross: Rob's Ember Glow × Blue Boy</p>
+          <div class="fld"><label><span>Paste or type your cultivars, one per line</span>
+            <textarea id="q-text" rows="10" placeholder="Paste your list here, one cultivar per line.">${esc(quick.text)}</textarea></label>
+            <span class="hint">Only the name is required. Date as month/day/year.</span></div>
+          ${qfield("Hybridizer for every line that has none", `<input id="q-defhyb" value="${esc(quick.defHyb)}" autocomplete="off">`, "Surname, Given (for example Hale, L.). Leave empty if every line has its own.")}
+        </section>
+        ${quickCheatSheet()}
+      </div>
       <section class="panel"><h2>What we understood</h2>
         <div id="q-summary"></div>
         <div id="q-rows"></div>
       </section>
       <section class="panel"><h2>Photos (optional)</h2>
-        <p class="hint">Name each file after its cultivar (<code>Abbey Road.jpg</code>, <code>Abbey Road 2.jpg</code>) and it is matched to that line for you. JPEG, PNG or WebP. Photos are shrunk on your device and camera data such as the location is removed.</p>
+        <p class="hint">Name each file after its cultivar (<code>Abbey Road.jpg</code>, <code>Abbey Road 2.jpg</code>) and it is matched to that line for you. JPEG, PNG or WebP. Your photos are shrunk and camera data, such as location, is removed.</p>
         <p><label class="btn secondary small">Choose photos<input type="file" id="q-photos" accept="image/*" multiple hidden></label></p>
         <div id="q-photo-list"></div>
       </section>
