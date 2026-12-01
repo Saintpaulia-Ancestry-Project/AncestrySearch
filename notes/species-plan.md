@@ -60,3 +60,8 @@ No new columns: the code and rank are in the name itself.
 AVAncestry-private/AVM/MVL_extracts/species/species_update_plan.xlsx (and .csv): one row per accession line with action
 (update / merge / add), the record that survives, the records merged into it, the old names, the proposed description and notes.
 Result: 22 updates, 16 merges of two records, 43 additions (35 clones, 4 subspecies, 3 species, 1 variety).
+
+## Update 2026-12-01: Described by, heritage display
+Species have no hybridizer/ancestry. The 26 old `hybridizer_raw` names (plus the s-shumensis merge) became the `authority` column
+("Described by"), reviewed with the user in reports/species_described_by_review.csv (27 values; 54 species have none). The cultivar page
+shows Described by + Heritage (progeny) and the Species page shows Described by + a descendants count. build_db.py checks the rules.

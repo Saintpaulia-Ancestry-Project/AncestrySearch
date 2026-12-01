@@ -26,7 +26,7 @@ REDIRECT_COLS = ["old_id", "new_id", "reason", "date"]
 KINDS = {"cultivar", "stub", "seedling", "species", "unknown"}
 FILL_FIELDS = ["sport_of_id", "size_class", "color", "bloom_description", "foliage_description", "registration_no",
                "registered_year", "registered_date", "description", "source_row", "added_at", "seed_parent_raw",
-               "pollen_parent_raw", "hybridizer_raw", "source_note", "supplement_year"]
+               "pollen_parent_raw", "hybridizer_raw", "source_note", "supplement_year", "authority"]
 
 
 class EditError(Exception):

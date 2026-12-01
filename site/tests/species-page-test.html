@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Species pages test</title></head>
+<body>
+<p id="summary">running...</p><pre id="log"></pre>
+<iframe id="app" src="../index.html#/species" style="width:1000px;height:900px"></iframe>
+<script>
+"use strict";
+const bad = []; let n = 0;
+const ok = (label, cond, info) => { n++; if (!cond) bad.push(label + (info !== undefined ? "  -> " + JSON.stringify(info) : "")); };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = fn(); if (v) return v; } catch (_) {} await wait(100); } return null; }
+(async () => { try {
+  const fr = document.getElementById("app"), d = () => fr.contentDocument;
+  const go = async (hash, sel) => { fr.contentWindow.location.hash = hash; await wait(200); return until(() => d().querySelector(sel)); };
+  const text = () => d().getElementById("app").textContent;
+  // species list
+  ok("species page renders", !!(await until(() => d().querySelector(".speciesgroup"))));
+  ok("list shows Described by", text().includes("Described by B. Burtt, 1955"), text().slice(0, 300));
+  ok("list shows descendants", /\d+ descendants?/.test(text()));
+  ok("list has no Hybridizer", !/Hybridizer/.test(text()));
+  // a species page with progeny
+  const ids = [...d().querySelectorAll(".speciesgroup a.title")].map((a) => a.getAttribute("href"));
+  ok("81 species listed", ids.length === 81, ids.length);
+  await go("#/c/s-shumensis", "#h-desc");
+  await wait(800);
+  let t = text();
+  ok("Described by row", /Described by\s*B\. Burtt, 1955/.test(t), t.slice(0, 400));
+  ok("no Hybridizer row", !d().querySelector("dt") || ![...d().querySelectorAll("dt")].some((e) => e.textContent === "Hybridizer"));
+  ok("Heritage panel", d().getElementById("h-anc").textContent === "Heritage");
+  ok("heritage sentence", /\d+ cultivars? descends?|descend from this species/.test(t), t.slice(0, 600));
+  ok("no 'No parentage recorded'", !t.includes("No parentage recorded"));
+  ok("no sports sections", !t.includes("Sports of this cultivar") && !t.includes("Sport family"));
+  ok("Progeny heading, tabs hidden", d().getElementById("h-graph").textContent === "Progeny" && d().querySelector(".lin-tabs").hidden);
+  ok("direct progeny list", t.includes("Direct progeny (3)"), t.slice(0, 900));
+  ok("opens on progeny, 2 generations", d().getElementById("dec-depth").value === "2" && d().getElementById("anc-label").hidden);
+  ok("no sport legend", !d().querySelector(".legend .sport"));
+  // species without authority or progeny
+  await go("#/c/s-grandifolia", "#h-desc");
+  await wait(500);
+  t = text();
+  ok("no-progeny wording", t.includes("No cultivar in this database is recorded as descending"), t.slice(0, 500));
+  // species x species hybrid keeps parentage
+  await go("#/c/s-magungensis-x-s-velutina", "#h-desc");
+  await wait(500);
+  ok("hybrid panel", d().getElementById("h-anc").textContent === "Hybrid of two species");
+  ok("hybrid lineage tabs visible", !d().querySelector(".lin-tabs").hidden);
+  // a cultivar is unchanged
+  await go("#/c/sushi", "#h-desc");
+  await wait(500);
+  t = text();
+  ok("cultivar keeps Parentage + Hybridizer", d().getElementById("h-anc").textContent === "Parentage" && [...d().querySelectorAll("dt")].some((e) => e.textContent === "Hybridizer"));
+  ok("cultivar keeps tabs and Lineage heading", d().getElementById("h-graph").textContent === "Lineage" && !d().querySelector(".lin-tabs").hidden);
+  finish();
+  } catch (err) { bad.push("EXCEPTION: " + err.message); finish(); }
+  function finish() {
+    document.getElementById("summary").innerHTML = bad.length ? `<b style="color:#b00020">${bad.length} of ${n} checks failed</b>` : `<b style="color:#0a6b2d">All ${n} checks passed</b>`;
+    document.getElementById("log").textContent = bad.join("\n");
+    document.title = bad.length ? "FAIL" : "PASS";
+  }
+})();
+</script></body></html>

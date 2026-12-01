@@ -64,6 +64,7 @@ CREATE TABLE cultivars (
   masterlist_1963     TEXT,                        -- where the 1963 Master List lists it, e.g. "main list p. 14"
   registered_mvl      INTEGER NOT NULL DEFAULT 0,  -- 1 = marked registered in an AVSA Master List supplement 1964-2002
   mvl_lists           TEXT,                        -- supplement years that list it, e.g. "1964, 1972"
+  authority           TEXT,                        -- species only: who described it, e.g. "B. Burtt, 1958" (shown as "Described by")
   CHECK (sport_of_id IS NULL OR sport_of_id <> id)
 );
 
@@ -511,6 +512,18 @@ def main():
                        "GROUP BY cultivar_id HAVING count(*) > 3").fetchall()
     if over:
         problems.append(f"more than 3 Gesneriad Reference Web links for: {over[:3]}")
+    # species have no hybridizer, no sport parent and no seed/pollen parents (only a cross of two species may
+    # have parents, and then every parent is a species); only a species may carry an authority ("Described by")
+    sp_bad = con.execute("""SELECT c.id FROM cultivars c WHERE c.kind = 'species' AND (
+                              c.hybridizer_raw IS NOT NULL OR c.sport_of_id IS NOT NULL
+                              OR EXISTS (SELECT 1 FROM cultivar_hybridizers h WHERE h.cultivar_id = c.id)
+                              OR EXISTS (SELECT 1 FROM parentage p JOIN cultivars q ON q.id = p.parent_id
+                                         WHERE p.child_id = c.id AND q.kind <> 'species'))""").fetchall()
+    if sp_bad:
+        problems.append(f"species with a hybridizer, sport parent or non-species parent: {[r[0] for r in sp_bad][:5]}")
+    au_bad = con.execute("SELECT id FROM cultivars WHERE authority IS NOT NULL AND kind <> 'species'").fetchall()
+    if au_bad:
+        problems.append(f"authority ('Described by') on records that are not species: {[r[0] for r in au_bad][:5]}")
     cycles = find_cycles(con)
     if cycles:
         problems.append(f"{len(cycles)} ancestry cycle(s), e.g. {' -> '.join(cycles[0])}")

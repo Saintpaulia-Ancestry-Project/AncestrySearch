@@ -564,10 +564,19 @@ function renderCultivar(app, id) {
                        UNION SELECT c.id, fam.depth + 1 FROM cultivars c JOIN fam ON c.sport_of_id = fam.id)
     SELECT c.id, c.name, fam.depth FROM fam JOIN cultivars c ON c.id = fam.id ORDER BY fam.depth, c.name`, { id });
 
+  // Species have no hybridizer and no ancestry: the page shows who described them and their heritage (progeny) instead.
+  const isSp = c.kind === "species";
+  const heritage = isSp ? q1(`
+    WITH RECURSIVE d(id, gen) AS (SELECT child_id, 1 FROM edges WHERE parent_id = :id
+                                  UNION SELECT e.child_id, d.gen + 1 FROM d JOIN edges e ON e.parent_id = d.id)
+    SELECT count(DISTINCT id) AS n, max(gen) AS gens FROM d`, { id }) : null;
+  const hasParents = parents.length > 0;          // only a species x species cross has any
+
   const facts = [
     ["Type", c.kind === "cultivar" ? "" : ({ stub: "Appears only as a parent in other records; no record of its own", seedling: "Seedling / unnamed", species: "Species" }[c.kind] || c.kind)],
-    ["Hybridizer", people.length ? people.map((p) => `<a href="#/p/${encodeURIComponent(p.id)}">${esc(p.name)}</a>${p.country ? ` <span class="muted">(${esc(p.country)})</span>` : ""}`).join(" / ")
-      : (c.hybridizer_raw ? `${esc(c.hybridizer_raw)}${c.masterlist_1963 ? ` <span class="muted">(as printed in the 1963 Master List)</span>` : ""}` : "")],
+    ...(isSp ? [["Described by", esc(c.authority)]] : []),
+    ...(isSp ? [] : [["Hybridizer", people.length ? people.map((p) => `<a href="#/p/${encodeURIComponent(p.id)}">${esc(p.name)}</a>${p.country ? ` <span class="muted">(${esc(p.country)})</span>` : ""}`).join(" / ")
+      : (c.hybridizer_raw ? `${esc(c.hybridizer_raw)}${c.masterlist_1963 ? ` <span class="muted">(as printed in the 1963 Master List)</span>` : ""}` : "")]]),
     ["Size", esc(c.size_class)],
     ["Color", esc(c.color)],
     ["Bloom", esc(c.bloom_description)],
@@ -611,24 +620,27 @@ function renderCultivar(app, id) {
         ${links.length ? `<p class="small">${links.map((l) => `<a href="${esc(l.url)}" rel="noopener" target="_blank">${l.kind === "photos" ? "Photos" : "Link"}</a>`).join(" &middot; ")}</p>` : ""}
         ${sources.length ? `<p class="muted small">${sources.join(" &middot; ")}</p>` : ""}
       </section>
-      <section class="panel" aria-labelledby="h-anc"><h2 id="h-anc">Parentage</h2>
-        ${parents.length ? `<ul class="plain">${parents.map(parentLine).join("")}</ul>` : `<p class="muted">No parentage recorded.</p>`}
-        ${unknownNotes.length ? `<p class="note-box">${unknownNotes.join("; ")}.</p>` : ""}
-        ${sports.length ? `<h2>Sports of this cultivar</h2>${showAll(sports, (s) => `<li>${linkCultivar(s.id, s.name)}</li>`)}` : ""}
-        ${children.length ? `<h2>Used as a parent of (${children.length})</h2>${showAll(children, (ch) => `<li>${linkCultivar(ch.child_id, ch.child_name)}<span class="role">${esc({ seed: "as seed parent", pollen: "as pollen parent", unordered: "as parent" }[ch.role])}</span></li>`)}` : ""}
+      <section class="panel" aria-labelledby="h-anc"><h2 id="h-anc">${isSp ? (hasParents ? "Hybrid of two species" : "Heritage") : "Parentage"}</h2>
+        ${isSp && !hasParents ? `<p>${heritage.n ? `<strong>${num(heritage.n)}</strong> ${heritage.n === 1 ? "cultivar descends" : "cultivars descend"} from this species: ${num(children.length)} directly${heritage.gens > 1 ? `, through ${heritage.gens} generations in all` : ""}.` : `<span class="muted">No cultivar in this database is recorded as descending from this species.</span>`}</p>
+          <p class="muted small">A species has no hybridizer and no ancestors; only its progeny are recorded.</p>`
+          : parents.length ? `<ul class="plain">${parents.map(parentLine).join("")}</ul>` : `<p class="muted">No parentage recorded.</p>`}
+        ${isSp && hasParents && heritage.n ? `<p><strong>${num(heritage.n)}</strong> ${heritage.n === 1 ? "cultivar descends" : "cultivars descend"} from this cross.</p>` : ""}
+        ${unknownNotes.length && !isSp ? `<p class="note-box">${unknownNotes.join("; ")}.</p>` : ""}
+        ${sports.length && !isSp ? `<h2>Sports of this cultivar</h2>${showAll(sports, (s) => `<li>${linkCultivar(s.id, s.name)}</li>`)}` : ""}
+        ${children.length ? `<h2>${isSp ? "Direct progeny" : "Used as a parent of"} (${children.length})</h2>${showAll(children, (ch) => `<li>${linkCultivar(ch.child_id, ch.child_name)}<span class="role">${esc({ seed: "as seed parent", pollen: "as pollen parent", unordered: "as parent" }[ch.role])}</span></li>`)}` : ""}
       </section>
     </div>
-    ${family.length > 1 ? `<section class="panel" style="margin-top:16px" aria-labelledby="h-fam"><h2 id="h-fam">Sport family</h2>
+    ${family.length > 1 && !isSp ? `<section class="panel" style="margin-top:16px" aria-labelledby="h-fam"><h2 id="h-fam">Sport family</h2>
       <ul class="plain">${family.map((f) => `<li style="padding-left:${f.depth * 20}px">${f.id === c.id ? `<strong>${esc(f.name)}</strong>` : linkCultivar(f.id, f.name)}</li>`).join("")}</ul></section>` : ""}
-    <h2 id="h-graph">Lineage</h2>
-    <div class="lin-tabs" role="tablist" aria-label="Lineage direction">
+    <h2 id="h-graph">${isSp && !hasParents ? "Progeny" : "Lineage"}</h2>
+    <div class="lin-tabs" role="tablist" aria-label="Lineage direction"${isSp && !hasParents ? " hidden" : ""}>
       <button type="button" role="tab" id="tab-anc" aria-selected="true">Ancestors</button>
-      <button type="button" role="tab" id="tab-dec" aria-selected="false">Descendants</button>
+      <button type="button" role="tab" id="tab-dec" aria-selected="false">${isSp ? "Progeny" : "Descendants"}</button>
       <button type="button" role="tab" id="tab-both" aria-selected="false">Both</button>
     </div>
     <div class="graph-tools">
       <label id="anc-label">Ancestors <select id="anc-depth"></select><span class="gen-word"> generations</span></label>
-      <label id="dec-label">Descendants <select id="dec-depth"></select><span class="gen-word"> generations</span></label>
+      <label id="dec-label">${isSp ? "Progeny" : "Descendants"} <select id="dec-depth"></select><span class="gen-word"> generations</span></label>
       <span class="seg" role="group" aria-label="Lineage display">
         <button type="button" id="v-list" aria-pressed="false">Outline</button>
         <button type="button" id="v-graph" aria-pressed="true">Graph</button>
@@ -637,13 +649,14 @@ function renderCultivar(app, id) {
     </div>
     <div id="graph" role="img" aria-label="Lineage graph for ${esc(c.name)}"></div>
     <div id="outline" hidden></div>
-    <div class="legend" aria-hidden="true"><span class="seed">seed parent</span><span class="pollen">pollen parent</span><span class="sport">sport of</span><span class="unordered">parent, role not stated</span></div>
+    <div class="legend" aria-hidden="true"><span class="seed">seed parent</span><span class="pollen">pollen parent</span>${isSp ? "" : `<span class="sport">sport of</span>`}<span class="unordered">parent, role not stated</span></div>
     <p class="graph-msg" id="graph-msg" role="status"></p>
     <p class="muted small" id="lin-help"></p>`;
 
   wireGallery(c, photos);
   const DEPTHS = { anc: [1, 2, 3, 4, 5, 6, 8, 12, 0], dec: [1, 2, 3, 4, 6, 8, 0] };   // 0 = all generations
-  const st = { dir: "anc", view: isNarrow() ? "list" : "graph", depth: { anc: 4, dec: 1 } };
+  const pureSpecies = isSp && !hasParents;      // no ancestors to show: open on the progeny, two generations
+  const st = { dir: pureSpecies ? "dec" : "anc", view: isNarrow() ? "list" : "graph", depth: { anc: 4, dec: pureSpecies ? 2 : 1 } };
   for (const k of ["anc", "dec"]) {
     $("#" + k + "-depth").innerHTML = DEPTHS[k].map((n) => `<option value="${n}"${n === st.depth[k] ? " selected" : ""}>${n || "All"}</option>`).join("");
     $("#" + k + "-depth").addEventListener("change", (e) => { st.depth[k] = parseInt(e.target.value, 10); draw(); });
@@ -663,7 +676,7 @@ function renderCultivar(app, id) {
     $(".legend").hidden = st.view !== "graph";
     $("#graph-msg").textContent = "";
     $("#lin-help").textContent = st.view === "graph"
-      ? "Tap any cultivar in the graph to open it. The outline around a parent's name matches the line drawn from it to its offspring. Pale italic names appear only as parents."
+      ? `Tap any ${isSp ? "name" : "cultivar"} in the graph to open it. The outline around a parent's name matches the line drawn from it to its offspring. Pale italic names appear only as parents.`
       : "Tap an arrow to open or close a branch; tap a name to open that cultivar. Every generation is in the outline.";
     if (st.view === "graph") drawGraph(id, upN, downN);
     else {
@@ -982,7 +995,12 @@ function speciesCodeKey(code) {
 }
 function renderSpecies(app) {
   const pg = q1("SELECT title, body FROM pages WHERE slug = 'species'");
-  const rows = q(`SELECT c.id, c.name, c.description, c.notes,
+  // descendants of every species through all generations (a species has progeny, not ancestors)
+  const desc = new Map(q(`WITH RECURSIVE d(root, id) AS (
+                            SELECT e.parent_id, e.child_id FROM edges e JOIN cultivars s ON s.id = e.parent_id AND s.kind = 'species'
+                            UNION SELECT d.root, e.child_id FROM d JOIN edges e ON e.parent_id = d.id)
+                          SELECT root, count(DISTINCT id) AS n FROM d GROUP BY root`).map((r) => [r.root, r.n]));
+  const rows = q(`SELECT c.id, c.name, c.description, c.notes, c.authority,
                          (SELECT count(*) FROM parentage p WHERE p.parent_id = c.id) AS uses,
                          (SELECT count(*) FROM images i WHERE i.cultivar_id = c.id) AS photos,
                          (SELECT count(*) FROM external_photos e WHERE e.cultivar_id = c.id) AS ext
@@ -1010,11 +1028,17 @@ function renderSpecies(app) {
       <div class="badges">${/Not in cultivation/.test(r.notes) ? `<span class="badge kind">not in cultivation</span>` : ""}${
         r.photos ? `<span class="badge">photo</span>` : ""}${
         r.ext ? `<span class="badge" title="Links to photos on other sites">${r.ext === 1 ? "photo link" : r.ext + " photo links"}</span>` : ""}${
-        r.uses ? `<span class="badge">parent of ${num(r.uses)}</span>` : ""}</div>
+        desc.get(r.id) ? `<span class="badge" title="${num(r.uses)} direct, ${num(desc.get(r.id))} through all generations">${num(desc.get(r.id))} ${desc.get(r.id) === 1 ? "descendant" : "descendants"}</span>` : ""}</div>
+      ${r.authority ? `<div class="meta"><span>Described by ${esc(r.authority)}</span></div>` : ""}
       ${r.description ? `<div class="meta"><span>${esc(excerpt(r.description))}</span></div>` : ""}</li>`;
   const label = (g) => g.code === "other" ? "Other" : (g.head[0] ? g.head[0].name.replace(/^S\.\s+/, "") : g.code + ". clones");
+  // one hosted photo of a species beside the intro text (the first one, by sort order)
+  const pic = q1(`SELECT i.file, i.caption, i.credit, i.width, i.height, c.id AS cid, c.name AS cname
+                  FROM images i JOIN cultivars c ON c.id = i.cultivar_id WHERE c.kind = 'species' ORDER BY i.sort_order, i.id LIMIT 1`);
+  const figure = pic ? `<figure class="species-fig"><a href="#/c/${encodeURIComponent(pic.cid)}"><img src="${esc(photoUrl(pic.file))}" alt="${esc(pic.cname)}"${pic.width ? ` width="${pic.width}" height="${pic.height}"` : ""}></a>
+      <figcaption><a href="#/c/${encodeURIComponent(pic.cid)}">${esc(pic.cname)}</a><br>${captionHtml(pic)}</figcaption></figure>` : "";
   app.innerHTML = `<h1>${esc(pg ? pg.title : "Species")}</h1>
-    ${pg ? `<div class="prose">${renderProse(pg.body)}</div>` : ""}
+    ${pg ? `<div class="species-intro"><div class="prose">${renderProse(pg.body)}</div>${figure}</div>` : ""}
     <p class="muted">${num(rows.length)} species, subspecies, varieties and clones.</p>
     <nav class="speciesnav" aria-label="Species codes">${ordered.map((g) => `<a href="#/species" data-jump="sp-${esc(g.code)}">${esc(g.code === "other" ? "Other" : g.code)}</a>`).join(" ")}</nav>
     ${ordered.map((g) => `<section class="speciesgroup" id="sp-${esc(g.code)}">

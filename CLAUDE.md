@@ -297,6 +297,16 @@ Never push without being asked.
   results (data/images.csv, resized photos) come here, after per-contributor permission is confirmed.
   The CONFIDENTIAL registration applications folder was empty when downloaded.
 
+## Species records (decided with the user, 2026-12-01)
+Species (kind=species, 81 records; notes/species-plan.md) have NO hybridizer and NO ancestry; only progeny (heritage) is recorded. A name that
+used to sit in hybridizer_raw is the describer: cultivars.csv column `authority` ("B. Burtt, 1955"; species only, build_db.py fails otherwise),
+shown as "Described by" (reviewed in reports/species_described_by_review.csv). Each species, subspecies, variety and clone is its own record
+with its own authority (the AVSA enters each separately for shows; no inheritance). build_db.py also fails when a species has a hybridizer,
+a sport parent or a non-species parent (only a cross of two species has parents). The cultivar page of a species shows Described by,
+a Heritage panel (descendant count, direct progeny), no Sports/Sport family, and opens the lineage on Progeny (2 generations); the Species page
+cards show Described by and a descendants badge. Test: `scripts/run_browser_test.py tests/species-page-test.html`. s-shumensis absorbed the
+clone entry s-shumensis-b-burtt. One non-species cultivar still has the people row "Species" as hybridizer (left as is).
+
 ## Contributor submissions (decided with the user; full plan in notes/submission-form-plan.md)
 Custom form `#/submit` (multi-cultivar batches) -> Google Apps Script receiver -> private Google Sheet as review inbox
 (review is done in the Sheet) -> admin downloads CSV -> scripts/import_submissions.py -> data/submissions/<id>.csv
