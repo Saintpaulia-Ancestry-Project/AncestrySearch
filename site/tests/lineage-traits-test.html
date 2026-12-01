@@ -17,6 +17,7 @@ async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() -
   const cy = () => w().eval("cy");
   const focus = () => cy().getElementById("buckeye-calico");
   ok("focus node is drawn", focus().length === 1);
+  ok("no badge when nothing repeats (Buckeye Calico)", !cy().nodes().some((n) => n.data("rep") > 1));
   ok("size on the second label line", focus().data("label") === "Buckeye Calico\nL", focus().data("label"));
   ok("bicolor band is on", focus().data("band") === 1 && focus().data("img").includes("svg"));
   ok("band style applied", focus().style("background-image").includes("svg"), focus().style("background-image").slice(0, 40));
@@ -100,6 +101,27 @@ async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() -
   ok("outline hides sizes with the toggle", d().getElementById("outline").classList.contains("hide-size") && getComputedStyle(d().querySelector("#outline .ol-size")).display === "none");
   sc.checked = false; sc.dispatchEvent(new Event("change")); await wait(200);
   ok("outline hides dots with the toggle", getComputedStyle(d().querySelector("#outline .ol-dot")).display === "none");
+  // Repeated-ancestor badge: Buckeye Gift Wrapped has Buckeye Broidery (and others) on two routes
+  sc.checked = true; sc.dispatchEvent(new Event("change")); ss.checked = true; ss.dispatchEvent(new Event("change")); await wait(300);   // the earlier steps left color and size off
+  try { w().localStorage.removeItem("lineage-show"); } catch (_) {}
+  w().location.hash = "#/c/buckeye-gift-wrapped";
+  ok("repeat page renders", !!(await until(() => cy() && cy().getElementById("buckeye-gift-wrapped").length === 1 && cy().nodes().length > 5)));
+  await wait(500);
+  const bro = () => cy().getElementById("buckeye-broidery");
+  ok("repeated ancestor counts its routes", bro().data("rep") === 2, bro().data("rep"));
+  ok("badge on the second label line", bro().data("label") === "Buckeye Broidery\nL ×2", bro().data("label"));
+  ok("focus has no badge", !(cy().getElementById("buckeye-gift-wrapped").data("rep") > 1));
+  const repeated = cy().nodes().filter((n) => n.data("rep") > 1).length;
+  ok("several repeated ancestors", repeated >= 5, repeated);
+  ok("Key explains the badge", /×3 after a name/.test(d().querySelector("details.lin-key").textContent));
+  const hl2 = d().getElementById("hl");
+  hl2.value = "rep:1"; hl2.dispatchEvent(new Event("change")); await wait(200);
+  ok("Highlight: repeated fades the rest", cy().nodes().every((n) => (n.data("rep") > 1) === !n.hasClass("dim")));
+  ok("tooltip mentions routes", (bro().emit("taphold"), await wait(100), d().querySelector(".graph-tip").textContent.includes("2 different routes")));
+  hl2.value = ""; hl2.dispatchEvent(new Event("change"));
+  d().getElementById("v-list").click();
+  ok("outline shows the badge", !!(await until(() => d().querySelector("#outline .ol-rep"))));
+  ok("outline badge text", d().querySelector("#outline .ol-rep").textContent === "×2", d().querySelector("#outline .ol-rep").textContent);
   // restore for the next run
   try { w().localStorage.removeItem("lineage-show"); } catch (_) {}
 } catch (e) { bad.push("exception: " + e.message); }

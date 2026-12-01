@@ -727,13 +727,14 @@ function drawOutline(id, dir, maxDepth, box) {
   if (!edges.length) { box.insertAdjacentHTML("beforeend", `<p class="muted" style="padding:8px 0">No recorded ${dir === "anc" ? "ancestry" : "descendants"} for this cultivar.</p>`); return; }
   const ids = new Set([id]);
   edges.forEach((e) => { ids.add(e.child_id); ids.add(e.parent_id); });
+  const reps = routeCounts(edges, id, dir === "anc" ? "up" : "down");
   const info = new Map();
   const all = [...ids];
   for (let i = 0; i < all.length; i += 400) {
     const part = all.slice(i, i + 400);
     const stmt = db.prepare(`SELECT id, name, kind, color, size_class, color_swatch, color_swatch2, size_code FROM cultivars WHERE id IN (${part.map(() => "?").join(",")})`);
     stmt.bind(part);
-    while (stmt.step()) { const r = stmt.getAsObject(); info.set(r.id, r); }
+    while (stmt.step()) { const r = stmt.getAsObject(); r.rep = reps.get(r.id) || 0; info.set(r.id, r); }
     stmt.free();
   }
   // node -> [{id, role, certainty}]: its parents ("anc") or its children ("dec")
@@ -774,7 +775,7 @@ function drawOutline(id, dir, maxDepth, box) {
         if (o.length) tag += `<span class="ol-other">&times; ${o.map((x) => esc(x.name)).join(", ")}</span>`;
       }
     }
-    const nameHtml = traitDot(n) + (nid === id ? `<strong>${esc(n.name)}</strong>` : linkCultivar(nid, n.name)) + traitSize(n);
+    const nameHtml = traitDot(n) + (nid === id ? `<strong>${esc(n.name)}</strong>` : linkCultivar(nid, n.name)) + traitSize(n) + (n.rep > 1 ? `<span class="ol-rep" title="${esc(repTitle(n.rep))}">×${n.rep}</span>` : "");
     const repeat = kids.length && expanded.has(nid);
     if (!kids.length || repeat) {
       return `<div class="ol-row leaf${cls}" data-cid="${esc(nid)}" data-trait="${esc(traitTokens(n))}">${tag}${nameHtml}${repeat ? ` <a class="ol-again" href="#" data-goto="${esc(nid)}">branch shown above</a>` : ""}</div>`;
@@ -895,7 +896,43 @@ const linShow = (() => {
   catch (e) { return { color: true, size: true }; }
 })();
 function saveLinShow() { try { localStorage.setItem(LIN_SHOW_KEY, JSON.stringify(linShow)); } catch (e) { /* storage may be blocked */ } }
-function nodeLabel(name, size) { return linShow.size && size ? name + "\n" + size : name; }
+/** Second label line: the size code, then "×N" when the cultivar is reached by N routes in the lineage shown (the repeated-ancestor badge). */
+function nodeLabel(name, size, rep) {
+  const line = [linShow.size && size ? size : "", rep > 1 ? "×" + rep : ""].filter(Boolean).join(" ");
+  return line ? name + "\n" + line : name;
+}
+/** Routes from the focus cultivar to every cultivar in the edge list: dir "up" = to its ancestors, "down" = to its descendants.
+ *  A cultivar with 2 or more routes is a repeated ancestor (line-breeding) or, going down, a repeated descendant. Distinct
+ *  child-parent pairs only (the seed/pollen role does not make a second route). */
+function routeCounts(edges, focus, dir) {
+  const via = new Map();   // node -> the neighbours one step closer to the focus
+  for (const e of edges) {
+    if (e.more) continue;
+    const [node, near] = dir === "up" ? [e.parent_id, e.child_id] : [e.child_id, e.parent_id];
+    if (!via.has(node)) via.set(node, new Set());
+    via.get(node).add(near);
+  }
+  const memo = new Map([[focus, 1]]);
+  const count = (n, active) => {
+    if (memo.has(n)) return memo.get(n);
+    if (active.has(n)) return 0;
+    active.add(n);
+    let t = 0;
+    for (const v of via.get(n) || []) t += count(v, active);
+    active.delete(n);
+    memo.set(n, t);
+    return t;
+  };
+  const out = new Map();
+  for (const n of via.keys()) out.set(n, count(n, new Set()));
+  return out;
+}
+function routeCountsBoth(edges, focus) {
+  const up = routeCounts(edges, focus, "up"), down = routeCounts(edges, focus, "down"), out = new Map(up);
+  for (const [k, v] of down) out.set(k, Math.max(v, out.get(k) || 0));
+  return out;
+}
+const repTitle = (n) => `Reached by ${n} different routes in the lineage shown`;
 const _bands = new Map();
 /** The stripe along the bottom of a graph node: one swatch, or two halves for a bicolor (a faint top line keeps white visible). */
 function bandImage(a, b) {
@@ -931,6 +968,7 @@ function traitTokens(n) {
   const t = [];
   for (const k of [n.color_swatch, n.color_swatch2]) if (k) t.push("hue:" + swatchHue(k));
   if (n.size_code) t.push("size:" + n.size_code);
+  if (n.rep > 1) t.push("rep:1");
   return t.join(" ");
 }
 function linHlOptions() {
@@ -938,7 +976,8 @@ function linHlOptions() {
   for (const c of COLOR_SWATCHES) { const h = swatchHue(c.key); if (!hues.some((x) => x[0] === h)) hues.push([h, c.label.replace(/^(Light|Dark) /, "")]); }
   return `<option value="">None</option>
     <optgroup label="Blossom color">${hues.map(([h, l]) => `<option value="hue:${h}">${esc(l)}</option>`).join("")}</optgroup>
-    <optgroup label="Size">${SIZE_KEY.map((k) => `<option value="size:${k.code}">${esc(k.code)} ${esc(k.name)}</option>`).join("")}</optgroup>`;
+    <optgroup label="Size">${SIZE_KEY.map((k) => `<option value="size:${k.code}">${esc(k.code)} ${esc(k.name)}</option>`).join("")}</optgroup>
+    <optgroup label="Lineage"><option value="rep:1">Repeated (reached by more than one route)</option></optgroup>`;
 }
 function applyHighlight() {
   const on = !!linHl, has = (tokens) => (tokens || "").split(" ").includes(linHl);
@@ -963,7 +1002,9 @@ function linKeyHtml() {
         <p class="muted small">The size class is shown under the name. T after a size means a trailer.</p></div>
       <div><h3>Blossom color</h3>
         <p class="muted small">The stripe under a name is the blossom color; a bicolor has two halves. No stripe means no color is recorded or it was not recognized. Hover over a name (or press and hold on a phone) for the exact wording.</p>
-        <ul class="key-colors">${COLOR_SWATCHES.map((c) => `<li><i style="background:${c.hex}"></i>${esc(c.label)}</li>`).join("")}</ul></div>
+        <ul class="key-colors">${COLOR_SWATCHES.map((c) => `<li><i style="background:${c.hex}"></i>${esc(c.label)}</li>`).join("")}</ul>
+        <h3>Repeated cultivars</h3>
+        <p class="muted small"><b>×3</b> after a name means the cultivar appears 3 times in the lineage shown, reached by 3 different routes (line-breeding in the ancestors). It is drawn once; use Highlight to find every repeated cultivar.</p></div>
     </div></details>`;
 }
 
@@ -992,7 +1033,8 @@ function drawGraph(id, up, down) {
   const stmt = db.prepare(`SELECT id, name, kind, color, size_class, color_swatch, color_swatch2, size_code FROM cultivars WHERE id IN (${list.map(() => "?").join(",")})`);
   stmt.bind(list);
   const info = [];
-  while (stmt.step()) info.push(stmt.getAsObject());
+  const reps = routeCountsBoth(edges, id);
+  while (stmt.step()) { const r = stmt.getAsObject(); r.rep = reps.get(r.id) || 0; info.push(r); }
   stmt.free();
 
   const css = getComputedStyle(document.documentElement);
@@ -1005,7 +1047,7 @@ function drawGraph(id, up, down) {
     if (!parentRole.has(e.parent_id) || e.depth < parentDepth.get(e.parent_id)) { parentRole.set(e.parent_id, e.role); parentDepth.set(e.parent_id, e.depth); }
   }
   const els = [
-    ...info.map((n) => ({ data: { id: n.id, label: nodeLabel(n.name, n.size_code), nm: n.name, tr: traitTokens(n), kind: n.kind, focus: n.id === id ? 1 : 0, prole: parentRole.get(n.id) || "",
+    ...info.map((n) => ({ data: { id: n.id, label: nodeLabel(n.name, n.size_code, n.rep), rep: n.rep, nm: n.name, tr: traitTokens(n), kind: n.kind, focus: n.id === id ? 1 : 0, prole: parentRole.get(n.id) || "",
         img: n.color_swatch ? bandImage(n.color_swatch, n.color_swatch2) : "", band: n.color_swatch && linShow.color ? 1 : 0, tipColor: n.color || "", tipSize: n.size_class || "" } })),
     ...moreNodes.map((m) => ({ data: { id: m.id, label: `+${m.n} more`, kind: "more", focus: 0 } })),
     ...edges.map((e) => ({ data: { id: `${e.parent_id}>${e.child_id}:${e.role}`, source: e.parent_id, target: e.child_id, role: e.role, certainty: e.certainty } })),
@@ -1076,7 +1118,8 @@ function drawGraph(id, up, down) {
     const line = (k, v) => { const d = document.createElement("div"); d.textContent = k + ": " + v; tip.appendChild(d); };
     if (n.data("tipColor")) line("Color", n.data("tipColor"));
     if (n.data("tipSize")) line("Size", n.data("tipSize"));
-    if (!n.data("tipColor") && !n.data("tipSize")) { const d = document.createElement("div"); d.className = "muted"; d.textContent = "No color or size recorded"; tip.appendChild(d); }
+    if (n.data("rep") > 1) line("Repeated", repTitle(n.data("rep")).replace("Reached by ", "reached by "));
+    if (!n.data("tipColor") && !n.data("tipSize") && !(n.data("rep") > 1)) { const d = document.createElement("div"); d.className = "muted"; d.textContent = "No color or size recorded"; tip.appendChild(d); }
     tip.hidden = false;
     const rp = n.renderedPosition(), cw = container.clientWidth, w = tip.offsetWidth;
     tip.style.left = Math.max(4, Math.min(rp.x - w / 2, cw - w - 4)) + "px";
