@@ -1,0 +1,56 @@
+# To Do
+
+One list of what is still open. Built 2026-12-01 from `CLAUDE.md` (To Do, Next steps, Licensing, ANZ, Hector archive) and the
+plan notes. Details stay in the files named in each line; tick an item here and add a date when it is done. When something new
+comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
+
+## Waiting for other people
+- [ ] **Gesneriad Reference Web: ask the Site Editors** to let us HOST resized copies of the species photos. Draft message in
+  `notes/gesneriads-species-photos-plan.md`. Until they answer in writing we link only. Record their answer in that plan and in `CLAUDE.md`.
+- [ ] **Australian/NZ catalogue** (`source/AV-Australian catalogue.csv`, 520 names not in the database): waiting for permission from the
+  Gesneriad Council of Australia and New Zealand. Do NOT import or publish before it is recorded. Plan: `notes/anz-catalogue-plan.md`
+  ("Not done yet": only the profile exists, in the private repo).
+- [ ] **Hector Wong archive photos:** confirm per-contributor permission before any photo is published (`notes/` and private repo
+  `AVAncestry-private`; "used with permission" is not enough on its own). Never publish the CONFIDENTIAL registration applications.
+
+## Licensing (decided 2026-11-23, CC BY-NC-SA 4.0 for data and photos, MIT for code)
+- [ ] Tell earlier contributors about the license change (they agreed to CC BY 4.0).
+- [ ] Record Hector's group agreement in `notes/`.
+- [ ] Name CC BY-NC-SA in the ANZ permission request and in photo permissions.
+
+## Hybridizer app (`site/mycrosses/`)
+- [ ] **Phone and device tests, then push the 10 held local commits** (service worker, install, Web Share Target, shared folder,
+  QR direct link). Not yet tested on real devices: the folder picker and permission prompt (Android Chrome, kept after a browser
+  restart), scanning with a real camera, the Share button for the answer, a Wi-Fi with client isolation, an iPhone. Checklists are at the
+  end of the "Shared folder and direct link" and "Service worker" sections of `notes/my-crosses-plan.md`. Before pushing: run
+  `python scripts/make_precache.py` if files were added, and expect the two-job Pages workflow. How to push: memory note `github-push-access`.
+- [ ] **Check the app for species wording:** the parent picker and lineage view may still say Hybridizer or Ancestors for a species.
+- [ ] Possible polish (not planned): cut (Ctrl+X) and column/row heading selection in the spreadsheet; an "has this cultivar as an
+  ancestor" filter; a legend inside the graph canvas. See "Still to do" in `notes/my-crosses-plan.md`.
+
+## Data
+- [ ] **Species:** fill in "Described by" for the 54 species with none, where the describer is known
+  (`reports/species_described_by_review.csv`; then load it through `master_edit.py`). Add more species x species crosses as they come up.
+- [ ] **Species photos:** more hosted photos of your own species (`scripts/add_images.py`, credit required). The Species page shows the
+  first one by sort order. Possible: a camera marker on the Species list for records with photos.
+- [ ] **AVML supplements and magazine reports:** 732 cultivars registered 2003-2022 exist only through the supplements and magazine
+  reports; only 306 of 1,584 AVML rows match the old sqlite (`reports/inventory_2004_2022_sources.md`).
+- [ ] **Registered numbers with no date:** 52 entries from the 1984-85 lists need dates (worksheet
+  `AVAncestry-private/AVM/MVL_extracts/missing_reg_search/found_without_date_54.xlsx`; 229 numbers are still missing in total).
+- [ ] **Hector Wong archive:** write the index of what is there, then match photos to cultivars (private repo only for the index).
+- [ ] New rows can still appear in `reports/outstanding_checks.csv` (empty since 2026-11-16); decide them with
+  `apply_check_decisions.py --write`.
+- [ ] Re-check the Gesneriad Reference Web image links now and then with a HEAD request (they may move).
+
+## Housekeeping
+- [ ] `scripts/test_master_edit.py` fails at "failed merge must restore everything" (a merge that would make a cycle leaves the
+  merge half-done; the backup copy was removed from `merge()` to save memory). Fails with and without the 2026-12-01 changes.
+  Decide whether to fix `merge()` or relax the test.
+- [ ] `reports/submission_import.md` has an old uncommitted change (it is not part of any feature commit).
+- [ ] Delete the 468 MB scratch HTML in the 2026-11-15 session's scratchpad (not needed any more).
+- [ ] Possible later: `sql.js-httpvfs` if the database grows (now 11 MB + 12 MB).
+
+## Done recently (for context)
+- 2026-12-01: species have no hybridizer or ancestry; "Described by", heritage and progeny display, "Hybrid of two species" panel,
+  Species page photo and title (`notes/species-plan.md`).
+- 2026-11-24: Hybridizer spreadsheet, lineage graph and Family view, stale-snapshot refresh, service worker, Share Target, shared folder, QR link.

@@ -255,6 +255,7 @@ Claude: remind the user of these steps (and do them, with approval to commit) wh
 Never push without being asked.
 
 ## To Do
+**The open-items checklist is notes/todo.md (kept up to date; tick items there). The entries below are the decisions and history behind them.**
 - **reports/outstanding_checks.csv: EMPTY (as of 2026-11-16).** The last 41 rows were decided with the user: the 34 `same name, hybridizer
   differs or unknown` rows = `separate`; the 7 `spelling near-miss` rows (Angel Wing, Diedre, Helen, Jeanie, Lorena, Westwinds' Royal Frills,
   Golli G) = `different` (imported under their own spelling). No First Class lookup is needed any more. New checks can still appear
