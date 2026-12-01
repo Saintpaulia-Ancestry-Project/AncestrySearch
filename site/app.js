@@ -1003,6 +1003,8 @@ function linKeyHtml() {
       <div><h3>Blossom color</h3>
         <p class="muted small">The stripe under a name is the blossom color; a bicolor has two halves. No stripe means no color is recorded or it was not recognized. Hover over a name (or press and hold on a phone) for the exact wording.</p>
         <ul class="key-colors">${COLOR_SWATCHES.map((c) => `<li><i style="background:${c.hex}"></i>${esc(c.label)}</li>`).join("")}</ul>
+        <h3>Shapes</h3>
+        <p class="muted small">A <b>hexagon</b> is a species. A pale italic name appears only as a parent.</p>
         <h3>Repeated cultivars</h3>
         <p class="muted small"><b>×3</b> after a name means the cultivar appears 3 times in the lineage shown, reached by 3 different routes (line-breeding in the ancestors). It is drawn once; use Highlight to find every repeated cultivar.</p></div>
     </div></details>`;
@@ -1065,7 +1067,7 @@ function drawGraph(id, up, down) {
       { selector: 'node[kind="stub"]', style: { "background-color": v("--node-stub"), color: v("--muted"), "font-style": "italic" } },
       { selector: 'node[kind="seedling"]', style: { "background-color": v("--node-seedling") } },
       { selector: 'node[kind="more"]', style: { "background-opacity": 0, "border-width": 0, color: v("--muted") } },
-      { selector: 'node[kind="species"]', style: { "background-color": v("--node-species") } },
+      { selector: 'node[kind="species"]', style: { "background-color": v("--node-species"), shape: "hexagon", padding: "14px" } },
       { selector: 'node[prole="seed"]', style: { "border-style": "solid", "border-width": 3, "border-color": color.seed } },
       { selector: 'node[prole="pollen"]', style: { "border-style": "dashed", "border-width": 3, "border-color": color.pollen } },
       { selector: 'node[prole="sport"]', style: { "border-style": "dotted", "border-width": 3, "border-color": color.sport } },

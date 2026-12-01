@@ -122,6 +122,14 @@ async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() -
   d().getElementById("v-list").click();
   ok("outline shows the badge", !!(await until(() => d().querySelector("#outline .ol-rep"))));
   ok("outline badge text", d().querySelector("#outline .ol-rep").textContent === "×2", d().querySelector("#outline .ol-rep").textContent);
+  // Species are drawn as hexagons (Sushi descends from S. 3. shumensis)
+  const sp = d().getElementById("v-graph"); sp && sp.click();
+  w().location.hash = "#/c/sushi";
+  ok("species page renders", !!(await until(() => cy() && cy().getElementById("sushi").length === 1 && cy().getElementById("s-shumensis").length === 1)));
+  await wait(300);
+  ok("species node is a hexagon", cy().getElementById("s-shumensis").style("shape") === "hexagon", cy().getElementById("s-shumensis").style("shape"));
+  ok("cultivar nodes stay rounded rectangles", cy().getElementById("sushi").style("shape") === "round-rectangle");
+  ok("Key explains the hexagon", /hexagon.*species/i.test(d().querySelector("details.lin-key").textContent));
   // restore for the next run
   try { w().localStorage.removeItem("lineage-show"); } catch (_) {}
 } catch (e) { bad.push("exception: " + e.message); }
