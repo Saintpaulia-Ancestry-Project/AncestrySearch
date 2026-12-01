@@ -278,6 +278,29 @@ function reviewHtml() {
       You can come back to this page and the draft will still be here; <button type="button" class="linklike" data-act="startover">start over</button> clears it.</p>`;
 }
 
+/** The page text up to its first "## " heading, the three ways to contribute as cards, then the rest of the text. */
+function contributeIntro(pg) {
+  const body = pg ? pg.body : "Add your own cultivars, with parentage, descriptions and photos. A reviewer checks everything before it is added.";
+  const i = body.search(/^## /m);
+  const lede = i < 0 ? body : body.slice(0, i), rest = i < 0 ? "" : body.slice(i);
+  return `<div class="prose lede">${renderProse(lede)}</div>
+    <div class="choose">
+      <section class="choice"><h2>Quick add</h2>
+        <p>Paste a list of cultivars, one per line, in the AVSA First Class format. Add the cross at the end of each line.</p>
+        <p class="for">Best for: a hybridizer with many registered cultivars.</p>
+        <div class="go"><a class="btn" href="#/quick">Paste a list &rarr;</a></div></section>
+      <section class="choice"><h2>Send photos</h2>
+        <p>Choose as many photos as you like. Name each file after its cultivar and it is matched for you.</p>
+        <p class="for">Best for: photos of cultivars that are already in the database.</p>
+        <div class="go"><a class="btn" href="#/photos">Send photos &rarr;</a></div></section>
+      <section class="choice"><h2>Full form</h2>
+        <p>Enter each cultivar in detail: parentage, certainty, sports, description, links and photos.</p>
+        <p class="for">Best for: New hybrids with detailed entries.</p>
+        <div class="go"><a class="btn" href="#/submit" data-scroll="sform">Use the form &darr;</a></div></section>
+    </div>
+    ${rest ? `<div class="prose">${renderProse(rest)}</div>` : ""}`;
+}
+
 function renderSubmit(app) {
   if (!sub.entries.length && !loadDraft()) {
     sub.sid = makeSid();
@@ -286,12 +309,7 @@ function renderSubmit(app) {
   sub.entries.forEach((e) => { if (sub.entries.length === 1) sub.open.add(e.uid); });
   const pg = q1("SELECT title, body FROM pages WHERE slug = 'contribute'");
   app.innerHTML = `<h1>Contribute cultivars</h1>
-    <div class="prose">${pg ? renderProse(pg.body) : `<p>Add your own cultivars, with parentage, descriptions and photos. Nothing is sent from this page:
-      you download a file and send it to the project, and a reviewer checks it before anything is added. Add as many cultivars as you like first.
-      Your work is saved in this browser as you type.</p>`}</div>
-    <p class="quick-cta"><a class="btn" href="#/quick">Quick add: paste a list of cultivars</a>
-      <a class="btn secondary" href="#/photos">Send photos</a>
-      <span class="muted">Quick add takes a list in the AVSA First Class format. Send photos takes photos of cultivars already in the database.</span></p>
+    ${contributeIntro(pg)}
     <datalist id="dl-size">${sizeList().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
     <form id="sform" novalidate onsubmit="return false">
       <section class="panel"><h2>About you</h2>
@@ -308,6 +326,14 @@ function renderSubmit(app) {
       <section id="review" class="panel">${reviewHtml()}</section>
     </form>`;
   wireSubmit(app);
+  const choose = app.querySelector(".choose");
+  if (choose) choose.addEventListener("click", (ev) => {   // the "Use the form" card scrolls down; it is not a route change
+    const a = ev.target.closest && ev.target.closest("[data-scroll]");
+    if (!a) return;
+    ev.preventDefault();
+    const t = document.getElementById(a.dataset.scroll);
+    if (t) t.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 /* ------------------------------------------------------------------ behavior */

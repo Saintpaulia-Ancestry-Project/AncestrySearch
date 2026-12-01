@@ -130,10 +130,10 @@ async function until(fn, ms = 20000) { const t = Date.now(); while (Date.now() -
   ok("hand-over opens the full form", fr.contentWindow.location.hash === "#/submit");
   const cards = d().querySelectorAll(".entry .sname");
   ok("full form has the entries", cards.length >= 3 && [...cards].some((c) => c.textContent.includes("Zzyzx One")), d().body.textContent.slice(0, 200));
-  const link = d().querySelector('.prose a[href="#/quick"]');
-  ok("Contribute page links to Quick add", !!link && link.textContent === "Quick add" && !link.target, link && link.outerHTML);
-  const btn = d().querySelector('a.btn[href="#/quick"]');
-  ok("Contribute page has a Quick add button", !!btn && /Quick add/.test(btn.textContent), btn && btn.outerHTML);
+  const qcard = d().querySelector('.choice a.btn[href="#/quick"]'), pcard = d().querySelector('.choice a.btn[href="#/photos"]');
+  ok("Contribute page has a Quick add card", !!qcard && /Paste a list/.test(qcard.textContent), qcard && qcard.outerHTML);
+  ok("Contribute page has a Send photos card", !!pcard && /Send photos/.test(pcard.textContent), pcard && pcard.outerHTML);
+  ok("Contribute page has the full-form card", !!d().querySelector('.choice a.btn[data-scroll="sform"]'));
   finish();
   } catch (err) { bad.push("EXCEPTION: " + err.message); finish(); }
   function finish() {

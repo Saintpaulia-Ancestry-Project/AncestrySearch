@@ -1,14 +1,10 @@
 # Contribute cultivars
 
-Hybridizers and collectors can add cultivars to this database: a name, the seed and pollen parents, a description, registration details and photos. You can add as many cultivars as you like in one submission. Corrections to cultivars already in the database are welcome too.
-
-**Have your cultivars as a list in the AVSA First Class format?** Use [Quick add](#/quick): paste one cultivar per line, add the cross (seed parent × pollen parent) at the end of each line, check what we understood, and send them all at once.
-
-**Photos of cultivars that are already in the database?** Use [Send photos](#/photos): choose as many photos as you like, name each file after its cultivar, and send them with your name as the credit.
+Hybridizers and collectors can add cultivars to this database: a name, the seed and pollen parents, a description, registration details and photos. Corrections to cultivars already in the database are welcome too. Choose the way that suits what you have:
 
 ## How it works
 
-- Fill in the form below. Only the cultivar name is required. A cultivar may have a description with no parentage, or parentage with no description.
+- In the full form below, only the cultivar name is required. A cultivar may have a description with no parentage, or parentage with no description.
 - Your work is saved in your browser while you type, so you can close the page and come back on the same device.
 - When you are done, check the list and press **Send my submission**. If sending fails, use **Download a copy (.csv)** and email the file to the project.
 - A reviewer checks every cultivar before anything is added to the database. Nothing you send appears on the site automatically, and review can take a while.

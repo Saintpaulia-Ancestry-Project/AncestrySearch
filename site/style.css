@@ -304,3 +304,13 @@ label[hidden], .gen-word[hidden] { display: none; }
 .cheat.flat summary { margin: 0; }
 .cheat.flat details[open] > summary { margin-bottom: 8px; }
 .cheat.flat .prose ul { margin: 0; }
+
+/* Contribute: three ways to contribute, as cards */
+.choose { display: grid; gap: 16px; grid-template-columns: 1fr; margin: 0 0 28px; }
+@media (min-width: 760px) { .choose { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.choice { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: 16px 18px 18px; }
+.choice h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.choice p { margin: 0 0 10px; }
+.choice .for { color: var(--muted); font-size: 0.875rem; margin-bottom: 14px; }
+.choice .go { margin-top: auto; }
+.choice .go .btn { display: inline-block; width: auto; text-decoration: none; }
