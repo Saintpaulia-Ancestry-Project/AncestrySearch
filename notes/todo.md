@@ -60,3 +60,8 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - [ ] Rebuild both sqlite files and the xlsx before the next push (pages quick.md and contribute.md changed).
 - [ ] Decide whether a photo-by-filename step is wanted for big lists (not planned). Plan and decisions: `notes/quick-add-batch-plan.md`.
 - [ ] Photos page (`#/photos`) and the Quick add photo step: live Send of a few photos, then `import_submissions.py ingest` + `apply --photos-dir` + `add_images.py` on them (notes/photos-plan.md). Rebuild the sqlite files (pages photos.md, quick.md, contribute.md).
+- [ ] **Process the first real live submission** (email "New cultivar submission from Graham Goode (1)", 2026-12-01; the live Send works). Follow `notes/admin-submissions-guide.md`:
+  download the Inbox CSV to `submissions/inbox/` (git-ignored, has contact details), `check_submissions.py`, decide each row in the Sheet, download the reviewed CSV,
+  then `import_submissions.py ingest` and `apply` (add `--photos-dir` and `add_images.py` if it has photos), `build_db.py` (must end "All checks passed."), `export_ancestry_xlsx.py`,
+  commit `data/submissions/<id>.csv` plus both sqlite files and the xlsx. Check what it shows about the parent flags and the photo path, and note anything in the guide that was unclear.
+
