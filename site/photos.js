@@ -52,12 +52,22 @@ function photosErrors() {
   return e;
 }
 
+/** The page text, with its "## Good to know" section as a drop-down in a column beside "How it works" (below it on narrow screens). */
+function photosIntro(pg) {
+  if (!pg) return `<div class="prose"><p>Choose photos of cultivars that are in the database. Each photo is matched to a cultivar by its file name.</p></div>`;
+  const i = pg.body.search(/^## Good to know\s*$/m);
+  if (i < 0) return `<div class="prose">${renderProse(pg.body)}</div>`;
+  const rest = pg.body.slice(i).replace(/^## Good to know\s*\n/, "");
+  return `<div class="entry-grid intro-grid"><div class="prose">${renderProse(pg.body.slice(0, i))}</div>
+    <aside class="cheat flat"><details class="good-to-know"><summary><strong>Good to know</strong></summary><div class="prose">${renderProse(rest)}</div></details></aside></div>`;
+}
+
 function renderPhotos(app) {
   if (!ph.ready) { photosLoad(); ph.ready = true; }
   if (!ph.sid) ph.sid = makeSid();
   const pg = q1("SELECT title, body FROM pages WHERE slug = 'photos'");
   app.innerHTML = `<h1>Send photos</h1>
-    <div class="prose">${pg ? renderProse(pg.body) : "<p>Choose photos of cultivars that are in the database. Each photo is matched to a cultivar by its file name.</p>"}</div>
+    ${photosIntro(pg)}
     <datalist id="dl-pk"></datalist>
     <form id="pform" novalidate onsubmit="return false">
       <section class="panel" id="p-drop"><h2>Your photos</h2>
