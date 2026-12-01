@@ -54,3 +54,9 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - 2026-12-01: species have no hybridizer or ancestry; "Described by", heritage and progeny display, "Hybrid of two species" panel,
   Species page photo and title (`notes/species-plan.md`).
 - 2026-11-24: Hybridizer spreadsheet, lineage graph and Family view, stale-snapshot refresh, service worker, Share Target, shared folder, QR link.
+
+## Quick add with many lines and crosses (built 2026-12-01, uncommitted)
+- [ ] Live Send of a few lines with `Cross:` and `Sport of:` from `#/quick`, then `check_submissions.py` / `import_submissions.py ingest` on the export (parent flags).
+- [ ] Rebuild both sqlite files and the xlsx before the next push (pages quick.md and contribute.md changed).
+- [ ] Decide whether a photo-by-filename step is wanted for big lists (not planned). Plan and decisions: `notes/quick-add-batch-plan.md`.
+- [ ] Photos page (`#/photos`) and the Quick add photo step: live Send of a few photos, then `import_submissions.py ingest` + `apply --photos-dir` + `add_images.py` on them (notes/photos-plan.md). Rebuild the sqlite files (pages photos.md, quick.md, contribute.md).

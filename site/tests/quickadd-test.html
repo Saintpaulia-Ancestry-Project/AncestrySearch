@@ -29,9 +29,9 @@ const P = (t, keys) => { const r = parseListing(t); return Object.fromEntries(ke
   // ---- the plan's example
   eq("example", parseListing("Aca's Lady Jane (5037) 08/12/1982 (J. Brownlie) Semidouble pink. Plain, quilted. Semiminiature (CA 288, 1983)"), {
     name: "Aca's Lady Jane", reg: "5037", date: "1982-08-12", dateWords: "August 12, 1982", hyb: "Brownlie, J.", size: "Semiminiature",
-    desc: "Semidouble pink. Plain, quilted.", notes: "Printed as: CA 288, 1983", warnings: [] });
+    desc: "Semidouble pink. Plain, quilted.", notes: "Printed as: CA 288, 1983", seed: "", pollen: "", sport: "", cert: "", warnings: [] });
   // ---- optional parts
-  eq("name only", parseListing("Lady Jane"), { name: "Lady Jane", reg: "", date: "", dateWords: "", hyb: "", size: "", desc: "", notes: "", warnings: [] });
+  eq("name only", parseListing("Lady Jane"), { name: "Lady Jane", reg: "", date: "", dateWords: "", hyb: "", size: "", desc: "", notes: "", seed: "", pollen: "", sport: "", cert: "", warnings: [] });
   eq("no number no date", P("Lady Jane (J. Brownlie) Semidouble pink. Plain, quilted. Miniature", ["name", "reg", "date", "hyb", "size", "desc"]),
     { name: "Lady Jane", reg: "", date: "", hyb: "Brownlie, J.", size: "Miniature", desc: "Semidouble pink. Plain, quilted." });
   eq("number, no date", P("Lady Jane (5037) (J. Brownlie) Single blue. Large", ["name", "reg", "date", "hyb", "size", "desc"]),
@@ -65,6 +65,43 @@ const P = (t, keys) => { const r = parseListing(t); return Object.fromEntries(ke
   eq("organization stays", quickHybridizers("Dibleys Nurseries"), "Dibleys Nurseries");
   eq("one word stays", quickHybridizers("Brownlie"), "Brownlie");
   eq("two hybridizers warn", parseListing("X (1) 1/2/2000 (A. Smith & B. Jones) Double.").warnings.length, 1);
+
+  // ---- First Class lines (user's sample, 2026-12-01)
+  const FC = [
+    ["Abbey Road (6488) 02/21/1987 (L. Hale) Double blue-purple/white ruffled edge. Variegated medium green, pink and white, quilted. Standard ",
+      { name: "Abbey Road", reg: "6488", date: "1987-02-21", hyb: "Hale, L.", size: "Standard", notes: "", desc: "Double blue-purple/white ruffled edge. Variegated medium green, pink and white, quilted." }],
+    ["Aca's Canadian Wonder (8222) 07/20/1995 (J. Brownlie) Semidouble pink two-tone sticktite pansy/white ruffled edge. Variegated green and white, plain, quilted. Small standard (CA) ",
+      { name: "Aca's Canadian Wonder", reg: "8222", date: "1995-07-20", hyb: "Brownlie, J.", size: "Small standard", notes: "Printed as: CA", desc: "Semidouble pink two-tone sticktite pansy/white ruffled edge. Variegated green and white, plain, quilted." }],
+    ["AE-Simfoniia Dozhdia [AE Rain Symphony] (10995) 05/24/2018 (E. Arkhipov) Single-semidouble white star/purple-fantasied pink patches. Medium green, plain. Standard (Russ/Ukr) ",
+      { name: "AE-Simfoniia Dozhdia", reg: "10995", date: "2018-05-24", hyb: "Arkhipov, E.", size: "Standard", notes: "Also printed as: AE Rain Symphony Printed as: Russ/Ukr", desc: "Single-semidouble white star/purple-fantasied pink patches. Medium green, plain." }],
+    ["Edge of Darkness (10677) 03/19/2014 (Paul Sorano/Lyndon Lyon Greenhouses) Semidouble dark purple star/frilled white edge. Variegated dark green and ivory, serrated/red back. Large ",
+      { name: "Edge of Darkness", reg: "10677", date: "2014-03-19", hyb: "Sorano, Paul; Lyndon Lyon Greenhouses", size: "Large", notes: "" }],
+    ["Hunter's Blue Northern (11217) 07/17/2019 (K. Muzalewski) Semidouble light blue two-tone pansy. Variegated dark green and white, quilted. Standard ",
+      { name: "Hunter's Blue Northern", reg: "11217", date: "2019-07-17", hyb: "Muzalewski, K.", size: "Standard", notes: "" }],
+  ];
+  for (const [line, want] of FC) {
+    const r = parseListing(line);
+    eq("First Class: " + want.name, Object.fromEntries(Object.keys(want).map((k) => [k, r[k]])), want);
+  }
+  eq("First Class sample: no stray warnings", FC.map(([l]) => parseListing(l).warnings.length), [0, 0, 0, 1, 0]);   // only the two hybridizers warn
+  // ---- cross, sport, alternate name
+  const X = (t, keys) => { const r = parseListing(t); return Object.fromEntries(keys.map((k) => [k, r[k]])); };
+  eq("cross", X("Abbey Road (6488) 02/21/1987 (L. Hale) Double blue. Standard Cross: Rob's Ember Glow × Blue Boy", ["name", "size", "seed", "pollen", "sport", "cert", "desc"]),
+    { name: "Abbey Road", size: "Standard", seed: "Rob's Ember Glow", pollen: "Blue Boy", sport: "", cert: "", desc: "Double blue." });
+  eq("cross with plain x and source note", X("Lady Jane (J. Smith) Double pink. Standard (CA) cross: Ma's Pink x Blue Boy", ["seed", "pollen", "notes", "size"]),
+    { seed: "Ma's Pink", pollen: "Blue Boy", notes: "Printed as: CA", size: "Standard" });
+  eq("cross: an x inside a name is not a separator", X("L Cross: Maxine x Lex Luther", ["seed", "pollen"]), { seed: "Maxine", pollen: "Lex Luther" });
+  eq("cross: unknown pollen", X("L Cross: Ma's Pink x ?", ["seed", "pollen"]), { seed: "Ma's Pink", pollen: "" });
+  eq("cross: unsure", X("L Cross: Ma's Pink (unsure) × Blue Boy", ["seed", "pollen", "cert"]), { seed: "Ma's Pink", pollen: "Blue Boy", cert: "unsure" });
+  eq("cross: three parents is refused", [X("L Cross: A x B x C", ["seed", "pollen"]), parseListing("L Cross: A x B x C").warnings.length], [{ seed: "", pollen: "" }, 1]);
+  eq("cross: one parent warns", parseListing("L Cross: Ma's Pink").warnings.length, 1);
+  eq("sport", X("Lady Jane Pink (5037) (J. Smith) Pink. Standard Sport of: Lady Jane", ["name", "sport", "seed", "pollen"]),
+    { name: "Lady Jane Pink", sport: "Lady Jane", seed: "", pollen: "" });
+  eq("alternate name", X("Foo [Bar] (123) 1/2/2000", ["name", "reg", "notes"]), { name: "Foo", reg: "123", notes: "Also printed as: Bar" });
+  eq("hybridizer and organization", quickHybridizers("Paul Sorano/Lyndon Lyon Greenhouses"), "Sorano, Paul; Lyndon Lyon Greenhouses");
+  eq("A&R is not split", quickHybridizers("A&R Violets"), "A&R Violets");
+  eq("many lines", parseListings("A (1) 1/2/2000 (Smith) Double.\n\n  B (2)  \r\nC").map((r) => r.name), ["A", "B", "C"]);
+  eq("many lines keep the line", parseListings("A (1)\nB")[1].line, "B");
 
   // ---- round trip with real records (site/tests/quickadd_roundtrip.json)
   let cases = [];

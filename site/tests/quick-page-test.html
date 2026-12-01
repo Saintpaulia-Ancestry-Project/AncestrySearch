@@ -12,58 +12,128 @@ async function until(fn, ms = 20000) { const t = Date.now(); while (Date.now() -
 (async () => { try {
   const fr = document.getElementById("app"), w = () => fr.contentWindow, d = () => fr.contentDocument;
   const area = await until(() => d().getElementById("q-text"));
+  try { w().localStorage.removeItem("av_quick_draft_v2"); } catch (_) {}
   ok("quick page renders", !!area);
   if (!area) return finish();
   const set = (el, v) => { el.value = v; el.dispatchEvent(new (w().Event)("input", { bubbles: true })); };
-  const val = (k) => d().querySelector(`[data-q="${k}"]`).value;
+  const rows = () => [...d().querySelectorAll(".qrow")];
+  const val = (i, k) => rows()[i].querySelector(`[data-q="${k}"]`).value;
+  const chk = (i) => rows()[i].querySelector('[id^="qc-"]').textContent;
+  const review = () => d().getElementById("q-review").textContent;
+  const NL = String.fromCharCode(10);
+  // one line: Aca's Lady Jane's number is already in the database
   set(area, "Aca's Lady Jane (5037) 08/12/1982 (J. Brownlie) Semidouble pink. Plain, quilted. Semiminiature (CA 288, 1983)");
-  ok("name", val("name") === "Aca's Lady Jane", val("name"));
-  ok("reg", val("reg") === "5037", val("reg"));
-  ok("date iso", val("date") === "1982-08-12", val("date"));
-  ok("hyb", val("hyb") === "Brownlie, J.", val("hyb"));
-  ok("size", val("size") === "Semiminiature", val("size"));
-  ok("desc", val("desc") === "Semidouble pink. Plain, quilted.", val("desc"));
-  ok("notes", val("notes") === "Printed as: CA 288, 1983", val("notes"));
-  ok("date in words", d().getElementById("q-date-words").textContent.includes("August 12, 1982"), d().getElementById("q-date-words").textContent);
-  ok("registration 5037 is already in the database", d().getElementById("q-reg-check").textContent.includes("already belongs"), d().getElementById("q-reg-check").textContent);
-  ok("name already exists note", d().getElementById("q-name-check").textContent.includes("already in the database"), d().getElementById("q-name-check").textContent);
-  ok("hybridizer matched to a person", /In the database as/.test(d().getElementById("q-hyb-hint").textContent), d().getElementById("q-hyb-hint").textContent);
-  ok("send blocked by errors", d().getElementById("q-review").textContent.includes("Please fix"));
-  // a new cultivar: no number, so nothing blocks except About you
-  set(area, "Zzyzx Test Violet 3/4/2005 (Q. Nobody) Double blue. Large");
-  ok("new name no clash", !d().getElementById("q-name-check").textContent.includes("already"), d().getElementById("q-name-check").textContent);
-  ok("new person noted", d().getElementById("q-hyb-hint").textContent.includes("Not in the database"), d().getElementById("q-hyb-hint").textContent);
-  const errs = () => d().getElementById("q-review").textContent;
-  ok("needs your name and license", errs().includes("Enter your name") && errs().includes("agreement"), errs());
+  ok("one row", rows().length === 1, rows().length);
+  ok("name", val(0, "name") === "Aca's Lady Jane", val(0, "name"));
+  ok("reg", val(0, "reg") === "5037", val(0, "reg"));
+  ok("date iso", val(0, "date") === "1982-08-12", val(0, "date"));
+  ok("hyb", val(0, "hyb") === "Brownlie, J.", val(0, "hyb"));
+  ok("size", val(0, "size") === "Semiminiature", val(0, "size"));
+  ok("notes", val(0, "notes") === "Printed as: CA 288, 1983", val(0, "notes"));
+  ok("date in words", rows()[0].querySelector("[data-words]").textContent.includes("August 12, 1982"));
+  ok("registration 5037 is already in the database", chk(0).includes("already belongs"), chk(0));
+  ok("send blocked by errors", review().includes("Please fix"));
+  // a batch with crosses, a sport, an alternate name, a hybridizer default and a parent from the same list
+  const lines = [
+    "Zzyzx One (99990001) 3/4/2005 (Q. Nobody) Double blue. Large Cross: Zzyzx Two x Blue Boy",
+    "Zzyzx Two [Zzyzx Deux] 1/1/2005 Double pink. Standard",
+    "Zzyzx Three 1/2/2005 Double white. Standard Sport of: Zzyzx Two",
+    "Zzyzx Four 1/3/2005 Single red. Cross: Zzyzx Nine x ?",
+  ];
+  set(area, lines.join(NL));
+  ok("four rows", rows().length === 4, rows().length);
+  ok("seed parsed", val(0, "seed") === "Zzyzx Two" && val(0, "pollen") === "Blue Boy", [val(0, "seed"), val(0, "pollen")]);
+  ok("alternate name goes to notes", val(1, "name") === "Zzyzx Two" && val(1, "notes") === "Also printed as: Zzyzx Deux", [val(1, "name"), val(1, "notes")]);
+  ok("sport parsed", val(2, "sport") === "Zzyzx Two" && val(2, "seed") === "", val(2, "sport"));
+  ok("unknown pollen is empty", val(3, "pollen") === "", val(3, "pollen"));
+  ok("parent from the same list is recognized", chk(0).includes("on another line of this list"), chk(0));
+  ok("unknown parent will be new", chk(3).includes("not in the database yet"), chk(3));
+  ok("parent in the database is found", chk(0).includes("Blue Boy") && /in the database|cultivars have this name/.test(chk(0)), chk(0));
+  ok("summary counts new parents", d().getElementById("q-summary").textContent.includes("4 cultivars"), d().getElementById("q-summary").textContent);
+  ok("lines without a hybridizer are counted", d().getElementById("q-summary").textContent.includes("3 without a hybridizer"), d().getElementById("q-summary").textContent);
+  set(d().getElementById("q-defhyb"), "Nobody, Q.");
+  ok("default hybridizer applies to every line", !d().getElementById("q-summary").textContent.includes("without a hybridizer"), d().getElementById("q-summary").textContent);
+  ok("default hybridizer in the CSV row", w().quickRows()[1].hybridizers === "Nobody, Q.", w().quickRows()[1].hybridizers);
   set(d().querySelector('[data-qa="name"]'), "Test Person");
   const lic = d().querySelector('[data-qa="license"]'); lic.checked = true; lic.dispatchEvent(new (w().Event)("input", { bubbles: true }));
-  ok("everything required is filled in", errs().includes("Everything required"), errs());
+  ok("everything required is filled in", review().includes("Everything required"), review());
+  // the CSV rows
+  const out = w().quickRows();
+  ok("rows keep order and numbers", out.map((r) => r.entry_no).join() === "1,2,3,4");
+  ok("cross columns", out[0].seed_parent === "Zzyzx Two" && out[0].pollen_parent === "Blue Boy" && out[0].parent_certainty === "known" && out[0].sport_of === "", out[0]);
+  ok("sport columns", out[2].sport_of === "Zzyzx Two" && out[2].seed_parent === "" && out[2].parent_certainty === "known", out[2]);
+  ok("no parents, no certainty", out[1].parent_certainty === "" && out[1].seed_parent === "");
+  ok("listing_text is the typed line", out[0].listing_text === lines[0], out[0].listing_text);
+  ok("every CSV column is present", w().eval("CSV_COLS").every((c) => c in out[0]));
   // a hand-edited field survives more typing in the box
-  set(d().querySelector('[data-q="size"]'), "Standard");
-  set(area, "Zzyzx Test Violet 3/4/2005 (Q. Nobody) Double blue. Large.");
-  ok("edited size is kept", val("size") === "Standard", val("size"));
+  set(rows()[1].querySelector('[data-q="size"]'), "Miniature");
+  set(area, lines.join(NL) + NL + "Zzyzx Five 1/4/2005");
+  ok("five rows now", rows().length === 5, rows().length);
+  ok("edited size is kept", val(1, "size") === "Miniature", val(1, "size"));
+  // errors: duplicate name in the batch, sport and cross together
+  set(area, lines.join(NL) + NL + "zzyzx two 1/5/2005");
+  ok("same name twice is an error", review().includes("same name is on another line"), review());
+  set(area, lines.join(NL));
+  set(rows()[2].querySelector('[data-q="seed"]'), "Zzyzx One");
+  ok("sport plus cross is an error", review().includes("A sport has one parent"), review());
+  set(rows()[2].querySelector('[data-q="seed"]'), "");
+  ok("fixed again", review().includes("Everything required"), review());
+  // photos: matched to lines by file name, sent on the cultivar's own row
+  const png = (name) => new Promise((res) => { const c = d().createElement("canvas"); c.width = 40; c.height = 30; c.getContext("2d").fillRect(0, 0, 40, 30); c.toBlob((b) => res(new (w().File)([b], name, { type: "image/png" })), "image/png"); });
+  const pinput = d().getElementById("q-photos");
+  const dt = new (w().DataTransfer)();
+  for (const nm of ["Zzyzx One.png", "Zzyzx One 2.png", "zzyzx_two.png", "Mystery.png"]) dt.items.add(await png(nm));
+  pinput.files = dt.files; pinput.dispatchEvent(new (w().Event)("change", { bubbles: true }));
+  const sels = () => [...d().querySelectorAll("#q-photo-list select")];
+  ok("four photos listed", sels().length === 4, sels().length);
+  const pick = (i) => { const o = sels()[i].selectedOptions[0]; return o ? o.textContent : ""; };
+  ok("photos matched to lines by file name", pick(0) === "Zzyzx One" && pick(1) === "Zzyzx One" && pick(2) === "Zzyzx Two", [pick(0), pick(1), pick(2)]);
+  ok("an unmatched photo blocks sending", pick(3) === "Which cultivar?" && review().includes("choose which cultivar it belongs to"), review());
+  sels()[3].querySelector("option:nth-child(4)").selected = true; sels()[3].dispatchEvent(new (w().Event)("change", { bubbles: true }));
+  ok("assigned by hand", pick(3) === "Zzyzx Three", pick(3));
+  ok("photo permission is needed", review().includes("Confirm that you took the photos"), review());
+  const pok = d().querySelector('[data-qa="photoOk"]'); pok.checked = true; pok.dispatchEvent(new (w().Event)("input", { bubbles: true }));
+  ok("ready with photos", review().includes("Everything required"), review());
+  const sent = [];
+  w().fetch = async (url, opts) => { sent.push(JSON.parse(opts.body)); return { json: async () => ({ ok: true, received: 1, photos: 1 }) }; };
+  d().getElementById("q-send").click();
+  const t0 = Date.now(); while (!sent.length && Date.now() - t0 < 20000) await wait(100);
+  await wait(300);
+  ok("one request with 4 rows and 4 photos", sent.length === 1 && sent[0].rows.length === 4 && sent[0].photos.length === 4, sent.map((s) => [s.rows.length, s.photos.length]));
+  const r = sent[0].rows;
+  ok("photo columns on the right rows", r[0].photo_files.split("|").length === 2 && r[1].photo_files.split("|").length === 1 && r[2].photo_files.split("|").length === 1 && r[3].photo_files === "" && r[0].photo_permission === "yes" && r[3].photo_permission === "", r.map((x) => x.photo_files));
+  ok("credit is the contributor", r[0].photo_credits === "Test Person|Test Person", r[0].photo_credits);
+  ok("listed names match the sent files", r.flatMap((x) => x.photo_files.split("|").filter(Boolean)).every((f) => sent[0].photos.some((p) => p.name === f)));
+  w().quickReset(false);
+  await wait(300);
+  set(d().getElementById("q-text"), lines.join(NL));
+  const bigText = [];
+  for (let k = 0; k < 130; k++) bigText.push("Zzyzx Many " + k + " 1/1/2005 (Q. Nobody) Double blue.");
+  set(d().getElementById("q-text"), bigText.join(NL));
+  set(d().querySelector('[data-qa="name"]'), "Test Person");
+  const lic2 = d().querySelector('[data-qa="license"]'); lic2.checked = true; lic2.dispatchEvent(new (w().Event)("input", { bubbles: true }));
+  sent.length = 0;
+  d().getElementById("q-send").click();
+  const t1 = Date.now(); while (sent.length < 2 && Date.now() - t1 < 20000) await wait(100);
+  ok("130 lines go in two requests (100 + 30) with their own ids", sent.length === 2 && sent[0].rows.length === 100 && sent[1].rows.length === 30 && sent[0].sid !== sent[1].sid, sent.map((s) => [s.sid, s.rows.length]));
+  set(d().getElementById("q-text"), lines.join(NL));
   // wrong date order is refused and explained
-  d().querySelector('[data-q="date"]').value = "";
   set(area, "Zzyzx Test Violet 13/08/1982 (Q. Nobody) Double blue.");
-  ok("day-first date warned", d().getElementById("q-warn").textContent.includes("month/day/year"), d().getElementById("q-warn").textContent);
-  // the CSV row (shared columns + listing_text)
-  const row = w().quickRow("");
-  ok("row has listing_text", row.listing_text === "Zzyzx Test Violet 13/08/1982 (Q. Nobody) Double blue.", row.listing_text);
-  ok("row action new, kind cultivar", row.action === "new" && row.kind === "cultivar" && row.agreed_license === "yes");
-  ok("row has every CSV column", w().eval("CSV_COLS").every((c) => c in row));
-  // photo without confirmation blocks sending
-  w().eval("quick").photo = new (w().File)(["x"], "p.jpg", { type: "image/jpeg" }); w().eval("quick").photoUrl = ""; w().refreshQuick();
-  ok("photo needs permission", errs().includes("Confirm that you took the photo"), errs());
+  ok("day-first date warned", d().getElementById("q-rows").textContent.includes("month/day/year"), d().getElementById("q-rows").textContent);
+  // remove a row
+  set(area, lines.join(NL));
+  rows()[3].querySelector('[data-act="del"]').click();
+  ok("remove drops the row and the line", rows().length === 3 && !w().eval("quick").text.includes("Zzyzx Four"), w().eval("quick").text);
   // full form hand-over
-  w().eval("quick").photo = null; w().refreshQuick();
   w().quickToFullForm();
   await wait(300);
   ok("hand-over opens the full form", fr.contentWindow.location.hash === "#/submit");
+  const cards = d().querySelectorAll(".entry .sname");
+  ok("full form has the entries", cards.length >= 3 && [...cards].some((c) => c.textContent.includes("Zzyzx One")), d().body.textContent.slice(0, 200));
   const link = d().querySelector('.prose a[href="#/quick"]');
   ok("Contribute page links to Quick add", !!link && link.textContent === "Quick add" && !link.target, link && link.outerHTML);
   const btn = d().querySelector('a.btn[href="#/quick"]');
   ok("Contribute page has a Quick add button", !!btn && /Quick add/.test(btn.textContent), btn && btn.outerHTML);
-  ok("full form has the entry", d().querySelector(".entry .sname") && d().querySelector(".entry .sname").textContent.includes("Zzyzx"), d().body.textContent.slice(0, 200));
   finish();
   } catch (err) { bad.push("EXCEPTION: " + err.message); finish(); }
   function finish() {

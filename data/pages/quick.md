@@ -1,22 +1,30 @@
-# Quick add: one cultivar
+# Quick add: your cultivars
 
-Have one cultivar to add, with no parentage to record? Paste its entry in the format the AVSA prints in its Master List and registration lists, add one photo if you like, and send it. A reviewer checks it before anything is added to the database.
+Have a list of cultivars, such as your registered hybrids? Paste them here, one per line, in the format the AVSA First Class database uses for names and descriptions, with the cross added at the end. Check what we understood, change anything that is wrong, and send them all together. A reviewer checks everything before anything is added to the database.
 
-An entry looks like this:
+Each line looks like this:
 
-- `Aca's Lady Jane (5037) 08/12/1982 (J. Brownlie) Semidouble pink. Plain, quilted. Semiminiature (CA 288, 1983)`
+- `Abbey Road (6488) 02/21/1987 (L. Hale) Double blue-purple/white ruffled edge. Variegated medium green, pink and white, quilted. Standard Cross: Rob's Ember Glow × Blue Boy`
 
-## How it is read
+## How each line is read
 
-- The **name** comes first. The **registration number** is in parentheses right after it. Unregistered cultivars have no number, and that is fine.
+- The **name** comes first. A translation or alternate name in square brackets after it, such as `AE-Simfoniia Dozhdia [AE Rain Symphony]`, is kept as an alternate name that can be searched.
+- The **registration number** is in parentheses right after the name. Unregistered cultivars have no number, and that is fine.
 - The **date** is month/day/year, as the AVSA prints it: 08/12/1982 is August 12, 1982. The page writes the date out in words so you can check it.
-- The **hybridizer** is in the next parentheses. "J. Brownlie" is kept as Brownlie, J.
-- The **description** follows, then the **size class** (Miniature, Semiminiature, Standard, Large, Trailer...). Parentheses at the very end, such as the printed source, are kept as a note.
-- Everything that cannot be placed stays in the description. Check the "What we understood" boxes and change anything that is wrong before you send.
+- The **hybridizer** is in the next parentheses. "J. Brownlie" is kept as Brownlie, J. Several hybridizers can be separated by `/` or `&`. A line with no hybridizer gets the one you type in "Hybridizer for every line that has none".
+- The **description** follows, then the **size class** (Miniature, Semiminiature, Small standard, Standard, Large, Trailer...). Parentheses at the very end, such as `(CA)` or `(Russ/Ukr)`, are kept as a note.
+- The **cross** goes at the very end, after the word `Cross:`, as **seed parent × pollen parent**. The seed parent (the mother plant) comes first, then the pollen parent (the father). You can type `x` instead of `×`. Write `?` for a parent you do not know. Add `(unsure)` or `(assumed)` after a parent if you are not certain.
+- A **sport** has one parent: end the line with `Sport of: Name`.
+- If a line has no registration number, date or hybridizer, the page cannot tell where the name ends. Type the name in the Name box.
+- Everything that cannot be placed stays in the description.
+
+## Your parents
+
+Each parent you name is checked. It is **in the database** (linked), **on another line of your list**, **new** (it is added as a parent with no details, which you can fill in later), or it has **several matches**, in which case you choose the one you mean.
 
 ## Before you send
 
-- **License:** the text and the photo are published under CC BY-NC-SA 4.0, like the rest of the database. You must tick the agreement box to send.
-- **Photo:** one photo is welcome. Only send a photo you took or have permission to share, and give the photographer's name as the credit. The photo is shrunk on your device and camera data such as the location is removed.
+- **License:** the text is published under CC BY-NC-SA 4.0, like the rest of the database. You must tick the agreement box to send.
 - Your name is shown as the credit. Your contact (email) is private and only used if the reviewer has a question.
-- If the cultivar has parents to record, or you want to correct an existing cultivar, use the [full form](#/submit).
+- **Photos** are optional. Name each file after its cultivar (`Abbey Road.jpg`, `Abbey Road 2.jpg`) and it is matched to that line for you. Photos for cultivars that are already in the database can be sent later with [Send photos](#/photos).
+- If you want to correct a cultivar that is already in the database, or need more detail for some of your cultivars, use the [full form](#/submit). "Continue in the full form" carries every line over.

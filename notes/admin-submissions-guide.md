@@ -63,7 +63,8 @@ Work from the repository root with the project Python: `.venv/Scripts/python.exe
 
    - `ingest` keeps only accept/join/different rows with `agreed_license=yes`, removes contact and admin columns,
      and writes `data/submissions/<submission_id>.csv`. These files are tracked.
-   - Rows from **Quick add** (`#/quick`) have the pasted line in `listing_text`. At `ingest`, when you left color, bloom and
+   - Rows from **Send photos** (`#/photos`) are `update` rows with `existing_id`, the cultivar's name and only photo columns; name, contact, credit and `photo_permission=yes` come from the page. A big batch arrives as several submissions (`<id>`, `<id>-2`, ...), each with its own Drive folder; photo file names are unique across them (`<random>c<part>-<row>-<n>-<name>.jpg`), so one `--photos-dir` can hold them all. Accept the rows (decision `accept`) to import the photos.
+   - Rows from **Quick add** (`#/quick`, many lines at once, with `Cross:` / `Sport of:` parents) have the pasted line in `listing_text`. A list of more than 100 lines arrives as several submissions (`<id>`, `<id>-2`, ...). An alternate name printed in square brackets is in `notes` as "Also printed as: ...". At `ingest`, when you left color, bloom and
      foliage empty, they are filled from the description (e.g. "Semidouble pink. Plain, quilted." -> Pink / Semidouble. /
      Plain, quilted.); the description itself stays whole. `check_submissions.py` shows the proposed split in `flag_other`; type
      `corrected_color` / `corrected_bloom_description` / `corrected_foliage_description` to change it. A header `listing_text`

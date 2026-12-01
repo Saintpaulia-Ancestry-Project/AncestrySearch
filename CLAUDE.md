@@ -355,11 +355,14 @@ receiver's pure validation code in headless Edge. Deployed: SUBMIT_URL in submit
   When a registered name equals an older plant's name, the older record keeps its data but its id gets an originator suffix (honey-bunch-haga).
 - data/submissions/rivermist-baker-2026-04.csv: entries 12 and 66 are action=update (their names now also exist from the magazine).
 
-- **Quick add** (`#/quick`, site/quickadd.js, plan + status in notes/quick-add-plan.md): one cultivar from a pasted AVSA-style line
-  ("Name (reg) m/d/yyyy (Hybridizer) description. Size (source)") plus one optional photo; same receiver and review as `#/submit`; new
+- **Quick add** (`#/quick`, site/quickadd.js, plans in notes/quick-add-plan.md and quick-add-batch-plan.md): MANY cultivars, one per pasted line in the AVSA First Class
+  format ("Name [Alt name] (reg) m/d/yyyy (Hybridizer) description. Size (source) Cross: Seed × Pollen" or "Sport of: Name"; built 2026-12-01, no live Send yet; no photos on this page); same receiver and review as `#/submit`; new
   Sheet column `listing_text` (re-run setupSheet after publishing Code.gs); color/bloom/foliage are split at ingest
   (submissions_lib.split_description). Tests: scripts/test_submissions_quick.py and `scripts/run_browser_test.py tests/quickadd-test.html`
   / `tests/quick-page-test.html` (headless Edge over DevTools; --dump-dom cannot wait for the database).
+  PHOTOS (2026-12-01, notes/photos-plan.md): `#/photos` (site/photos.js; shared helpers in site/photokit.js) sends many photos of EXISTING cultivars as `update` rows
+  (matched by file name, exact; name required, email optional; one box = CC BY-NC-SA + permission); Quick add has an optional photo step that matches files to its lines.
+  Both send at most 12 photos per request (receiver limit 40 / 20 MB) with their own sid per request. Test: `tests/photos-page-test.html`.
 
 ## Licensing (decided with the user and Hector, 2026-11-23)
 ONE license for all data, descriptions, project-hosted photos, graphs and downloads: CC BY-NC-SA 4.0 (same as the OCRed AVSA/BHL

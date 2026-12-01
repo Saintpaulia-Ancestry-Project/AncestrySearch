@@ -289,13 +289,14 @@ function renderSubmit(app) {
     <div class="prose">${pg ? renderProse(pg.body) : `<p>Add your own cultivars, with parentage, descriptions and photos. Nothing is sent from this page:
       you download a file and send it to the project, and a reviewer checks it before anything is added. Add as many cultivars as you like first.
       Your work is saved in this browser as you type.</p>`}</div>
-    <p class="quick-cta"><a class="btn" href="#/quick">Quick add: one cultivar from a list entry</a>
-      <span class="muted">No parentage to record? Paste one AVSA-style entry and add one photo.</span></p>
+    <p class="quick-cta"><a class="btn" href="#/quick">Quick add: paste a list of cultivars</a>
+      <a class="btn secondary" href="#/photos">Send photos</a>
+      <span class="muted">Quick add takes a list in the AVSA First Class format. Send photos takes photos of cultivars already in the database.</span></p>
     <datalist id="dl-size">${sizeList().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
     <form id="sform" novalidate onsubmit="return false">
       <section class="panel"><h2>About you</h2>
-        <div class="two">${field("Your name (shown as the credit) <span class=req>(required)</span>", `<input data-about="name" value="${esc(sub.about.name)}" autocomplete="name">`)}
-        ${field("Contact (email or other, optional)", `<input data-about="contact" value="${esc(sub.about.contact)}" autocomplete="email">`, "Only the reviewer sees this. It is never published.")}</div>
+        <div class="two">${field("Your name <span class=req>(required)</span>", `<input data-about="name" value="${esc(sub.about.name)}" autocomplete="name">`, "Shown as the credit.")}
+        ${field("Contact <span class=req>(optional)</span>", `<input data-about="contact" value="${esc(sub.about.contact)}" autocomplete="email">`, "Email or other. Only the reviewer sees this; it is never published.")}</div>
         ${field("Your usual hybridizer name", `<input data-about="hybridizer" data-ac="ppl" list="dl-about-hyb" autocomplete="off" value="${esc(sub.about.hybridizer)}"><datalist id="dl-about-hyb"></datalist>`, "Surname, Given. New entries start with this hybridizer; change it per cultivar if needed.")}
         <label class="check"><input type="checkbox" data-about="license"${sub.about.license ? " checked" : ""}><span>I am the hybridizer, or have the hybridizer's permission, and I agree that this information and any photos may be published under the
         <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> license (attribution, non-commercial, share-alike) with credit.</span></label>
