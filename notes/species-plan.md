@@ -54,7 +54,7 @@
    `S. grotei, Tiny Rose, Hello Dolly, Pink Angel` -> S. 5b. cl. grotei; `S. ionantha ssp. grotei cl. Mather No. 21` -> S. 5b. cl. grotei
    Mather No. 21; `S. magungensis x S. velutina` is renamed `S. 5b. cl. magungensis x S. 5i. cl. velutinus` (a hybrid of two species).
 6. The sources are quoted in the notes under CC BY-NC-SA 4.0.
-No new columns: the code and rank are in the name itself.
+No new columns: the code and rank are in the name itself. (Superseded 2026-12-01: one column, `authority`, was added for "Described by"; see the update at the end.)
 
 ## Working table (private, local)
 AVAncestry-private/AVM/MVL_extracts/species/species_update_plan.xlsx (and .csv): one row per accession line with action
@@ -65,3 +65,7 @@ Result: 22 updates, 16 merges of two records, 43 additions (35 clones, 4 subspec
 Species have no hybridizer/ancestry. The 26 old `hybridizer_raw` names (plus the s-shumensis merge) became the `authority` column
 ("Described by"), reviewed with the user in reports/species_described_by_review.csv (27 values; 54 species have none). The cultivar page
 shows Described by + Heritage (progeny) and the Species page shows Described by + a descendants count. build_db.py checks the rules.
+Clones are separate entries (user, 2026-12-01): a clone is a sexually reproduced offspring of a wild-collected plant, clones of one species can differ
+slightly, and the AVSA enters each species, subspecies, variety and clone separately for shows. So the authority is stored on every record with no
+inheritance. A species x species cross is headed "Hybrid of two species" on its page. A hosted photo of S. 5a. cl. grandifolius No. 237 (Graham Goode) is the
+Species page picture.

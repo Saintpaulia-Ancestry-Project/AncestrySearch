@@ -78,7 +78,8 @@ notes/freeze-plan.md, phase 2); only work still to be decided goes to reports/ou
 - people (id, name, country, aliases)
 - cultivars (id slug, name, kind, sport_of_id, size_class, color, bloom_description,
   foliage_description, registration_no [unique when not null], registered_date
-  [ISO], description, notes, source [xlsx|sqlite|both], source_row, added_at)
+  [ISO], description, notes, source [xlsx|sqlite|both], source_row, added_at,
+  authority [species only: who described it, "Described by"; see 'Species records'])
   - kind: cultivar | stub | seedling | species | unknown. The cultivar list
     shows kind=cultivar by default; the lineage graph shows all kinds.
   - color/bloom/foliage stay free text for now (structured fields later).
@@ -306,6 +307,11 @@ a sport parent or a non-species parent (only a cross of two species has parents)
 a Heritage panel (descendant count, direct progeny), no Sports/Sport family, and opens the lineage on Progeny (2 generations); the Species page
 cards show Described by and a descendants badge. Test: `scripts/run_browser_test.py tests/species-page-test.html`. s-shumensis absorbed the
 clone entry s-shumensis-b-burtt. One non-species cultivar still has the people row "Species" as hybridizer (left as is).
+A species x species cross (e.g. S. 5b. cl. magungensis x S. 5i. cl. velutinus) is the only species record that may have parentage; its panel
+is headed "Hybrid of two species" (user: never "natural"; more such crosses will be added) and keeps the lineage tabs. Species page: the intro text
+runs full width beside one hosted species photo (the first by sort order, currently the user's own S. 5a. cl. grandifolius No. 237, credit
+Graham Goode, added with add_images.py) and the groups sit under the title "Streptocarpus section Saintpaulia". OPEN: site/mycrosses (the Hybridizer app)
+was not checked for species wording (Hybridizer / Ancestors labels in its parent picker and lineage view).
 
 ## Contributor submissions (decided with the user; full plan in notes/submission-form-plan.md)
 Custom form `#/submit` (multi-cultivar batches) -> Google Apps Script receiver -> private Google Sheet as review inbox
