@@ -1041,6 +1041,7 @@ function renderSpecies(app) {
     ${pg ? `<div class="species-intro"><div class="prose">${renderProse(pg.body)}</div>${figure}</div>` : ""}
     <p class="muted">${num(rows.length)} species, subspecies, varieties and clones.</p>
     <nav class="speciesnav" aria-label="Species codes">${ordered.map((g) => `<a href="#/species" data-jump="sp-${esc(g.code)}">${esc(g.code === "other" ? "Other" : g.code)}</a>`).join(" ")}</nav>
+    <h2 class="species-title">Streptocarpus section Saintpaulia</h2>
     ${ordered.map((g) => `<section class="speciesgroup" id="sp-${esc(g.code)}">
       <h2>${esc(label(g))}</h2>
       <ul class="results">${g.head.sort(byName).map(item).join("")}${g.clones.sort(byName).map(item).join("")}</ul></section>`).join("")}`;

@@ -257,6 +257,7 @@ label[hidden], .gen-word[hidden] { display: none; }
 @media (max-width: 700px) { .species-intro { grid-template-columns: 1fr; } .species-fig { max-width: 420px; } }
 .speciesnav { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 0 0 18px; }
 .speciesnav a { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); text-decoration: none; font-size: 0.9rem; }
+.species-title { margin: 28px 0 0; font-size: 1.5rem; }
 .speciesgroup { scroll-margin-top: 70px; }
 .speciesgroup h2 { margin: 26px 0 10px; }
 
