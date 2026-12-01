@@ -124,10 +124,10 @@ function refreshPhotos() {
   const m = ph.msg, parts = Math.ceil(n / PK_PER_REQUEST);
   set("p-review", `<h2>Send</h2>
     ${errors.length ? `<div class="error"><strong>Please fix before sending:</strong><ul>${errors.slice(0, 10).map((x) => `<li>${esc(x)}</li>`).join("")}${errors.length > 10 ? `<li>…and ${errors.length - 10} more</li>` : ""}</ul></div>` : `<p class="ok">Everything required is filled in.</p>`}
-    <p><button type="button" id="p-send"${errors.length || ph.sending ? " disabled" : ""}>${ph.sending ? "Sending…" : `Send ${n === 1 ? "my photo" : "my " + n + " photos"}`}</button>
+    <p><button type="button" class="qbtn" id="p-send"${errors.length || ph.sending ? " disabled" : ""}>${ph.sending ? "Sending…" : `Send ${n === 1 ? "my photo" : "my " + n + " photos"}`}</button>
       ${parts > 1 ? `<span class="hint"> (sent in ${parts} parts)</span>` : ""} ${ph.progress ? `<span class="muted">${esc(ph.progress)}</span>` : ""}</p>
     <div id="p-msg" role="status" aria-live="polite">${m ? `<div class="${m.ok ? "note-box" : "error"}">${esc(m.text)}</div>` : ""}</div>
-    ${m && m.ok ? `<p><button type="button" id="p-another">Send more photos</button></p>` : ""}
+    ${m && m.ok ? `<p><button type="button" class="qbtn" id="p-another">Send more photos</button></p>` : ""}
     <div class="hp" aria-hidden="true"><label>Leave this empty<input tabindex="-1" autocomplete="off" id="p-hp"></label></div>`);
 }
 

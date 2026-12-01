@@ -507,11 +507,11 @@ function refreshQuick() {
   const m = quick.msg, chunks = Math.ceil(n / QUICK_CHUNK);
   set("q-review", `<h2>Send</h2>
     ${errors.length ? `<div class="error"><strong>Please fix before sending:</strong><ul>${errors.slice(0, 12).map((e) => `<li>${esc(e)}</li>`).join("")}${errors.length > 12 ? `<li>…and ${errors.length - 12} more</li>` : ""}</ul></div>` : `<p class="ok">Everything required is filled in.</p>`}
-    ${SUBMIT_URL ? `<p><button type="button" id="q-send"${errors.length || quick.sending ? " disabled" : ""}>${quick.sending ? "Sending…" : `Send my ${n === 1 ? "cultivar" : n + " cultivars"}`}</button>
+    ${SUBMIT_URL ? `<p><button type="button" class="qbtn" id="q-send"${errors.length || quick.sending ? " disabled" : ""}>${quick.sending ? "Sending…" : `Send my ${n === 1 ? "cultivar" : n + " cultivars"}`}</button>
       ${chunks > 1 ? `<span class="hint"> (sent in ${chunks} parts)</span>` : ""} ${quick.progress ? `<span class="muted">${esc(quick.progress)}</span>` : ""}</p>` : ""}
     <div id="q-msg" role="status" aria-live="polite">${m ? `<div class="${m.ok ? "note-box" : "error"}">${esc(m.text)}</div>` : ""}</div>
-    ${m && m.ok ? `<p><button type="button" id="q-another">Add more cultivars</button></p>` : ""}
-    <p><button type="button" id="q-csv" class="${SUBMIT_URL ? "secondary" : ""}"${errors.length ? " disabled" : ""}>Download a copy (.csv)</button></p>
+    ${m && m.ok ? `<p><button type="button" class="qbtn" id="q-another">Add more cultivars</button></p>` : ""}
+    <p><button type="button" id="q-csv" class="qbtn${SUBMIT_URL ? " secondary" : ""}"${errors.length ? " disabled" : ""}>Download a copy (.csv)</button></p>
     ${quick.photos.length ? `<p class="hint">If you download instead of sending, also email the ${quick.photos.length} photo file${quick.photos.length === 1 ? "" : "s"} to the project.</p>` : ""}
     <p class="hint">More photos later? Use <a href="#/photos">Send photos</a>. Need more detail for these cultivars? <button type="button" class="linklike" id="q-full"${n ? "" : " disabled"}>Continue in the full form</button> (every line is carried over; photos are not, so choose them again there).
       <button type="button" class="linklike" id="q-clear">Start over</button></p>

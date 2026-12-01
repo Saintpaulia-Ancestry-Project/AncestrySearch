@@ -314,3 +314,4 @@ label[hidden], .gen-word[hidden] { display: none; }
 .choice .for { color: var(--muted); font-size: 0.875rem; margin-bottom: 14px; }
 .choice .go { margin-top: auto; }
 .choice .go .btn { display: inline-block; width: auto; text-decoration: none; }
+.qbtn { box-sizing: border-box; width: 17rem; max-width: 100%; text-align: center; }
