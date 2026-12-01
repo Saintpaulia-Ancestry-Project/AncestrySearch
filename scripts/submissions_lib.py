@@ -139,8 +139,10 @@ class Base:
 # ------------------------------------------------------------------ AVSA-style description split (quick add)
 COLOR_WORDS = ("white|pink|red|blue|purple|lavender|fuchsia|orchid|coral|peach|rose|magenta|violet|wine|burgundy|"
                "salmon|cream|yellow|green|lilac|plum|raspberry|cranberry|maroon|mauve|periwinkle|navy|black|rust")
-COLOR_RE = re.compile(rf"(?:(?:light|medium|dark|deep|pale|bright|soft|hot|pastel)\s+)?(?:{COLOR_WORDS})(?:[/-](?:{COLOR_WORDS}))*",
-                      re.I)
+_ONE_COLOR = rf"(?:(?:light|medium|dark|deep|pale|bright|soft|hot|pastel)\s+)?(?:{COLOR_WORDS})(?:[/-](?:{COLOR_WORDS}))*"
+# a colour phrase may be a run joined by "to" / "and" / "or" ("pink to white"), and may start with "shades of" / "tones of" / "tints of"
+COLOR_RE = re.compile(rf"(?:(?:shades|tones|tints|hues)\s+of\s+)?{_ONE_COLOR}(?:\s+(?:to|and|or|&)\s+{_ONE_COLOR})*", re.I)
+_DANGLING = re.compile(r"^(of|to|and|or|with|in|on|at|from|than)\b", re.I)
 FOLIAGE_RE = re.compile(r"\b(foliage|leaf|leaves|plain|quilted|ruffled|wavy|variegated|girl|boy|tailored|glossy|shiny|"
                         r"serrated|scalloped|spooned|pointed|ovate|holly|bustle|waxy|crinkled|puckered|rounded|elongated|"
                         r"lance|hairy|furry)\b", re.I)
@@ -151,7 +153,8 @@ BLOOM_RE = re.compile(r"\b(single|double|semi-?double|star|pansy|bell|fringed?|b
 def split_description(text):
     """Split an AVSA-style description ('Semidouble pink. Plain, quilted.') into (color, bloom, foliage).
     A sentence that has foliage words and no bloom words is foliage; every other sentence is bloom. The first colour
-    phrase of the bloom text becomes the colour and is taken out of the bloom text. `description` itself is never
+    phrase of the bloom text ("pink", "pink to white", "shades of pink to white") becomes the colour and is taken out of
+    the bloom text. `description` itself is never
     changed by the caller. Empty strings when nothing can be said."""
     sentences = [x.strip() for x in re.split(r"(?<=[.!?])\s+", ie.clean(text)) if x.strip()]
     bloom, foliage = [], []
@@ -165,7 +168,9 @@ def split_description(text):
         rest = re.sub(r"\s+", " ", rest)
         rest = re.sub(r"\s+([,.;])", r"\1", rest).strip(" ,;")
         rest = re.sub(r"^[,.;\s]+", "", rest)
-        if re.search(r"[A-Za-z]", rest):
+        # only take the colour out when what is left still reads as a bloom description ("Double blossom."); a leftover that
+        # starts with "of", "to", "and"... means the colour phrase was part of the sentence: keep the bloom text whole
+        if re.search(r"[A-Za-z]", rest) and not _DANGLING.match(rest):
             bloom_text = rest[0].upper() + rest[1:]
             if not re.search(r"[.!?]$", bloom_text):
                 bloom_text += "."

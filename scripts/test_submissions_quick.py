@@ -21,6 +21,14 @@ def test_split():
     check("no color", sl.split_description("Double fringed."), ("", "Double fringed.", ""))
     check("empty", sl.split_description(""), ("", "", ""))
     check("only the color word", sl.split_description("Pink."), ("Pink", "Pink.", ""))
+    # a colour phrase can span words: the first live submission (2026-12-01) lost "pink" from the middle of "Shades of pink to white"
+    check("shades of x to y", sl.split_description("Shades of pink to white double blossom. Medium green leaves that grow in a good rosette pattern."),
+          ("Shades of pink to white", "Double blossom.", "Medium green leaves that grow in a good rosette pattern."))
+    check("x to y", sl.split_description("Pink to white double blossom. Plain."), ("Pink to white", "Double blossom.", "Plain."))
+    check("x and y", sl.split_description("Double pink and white star. Quilted."), ("Pink and white", "Double star.", "Quilted."))
+    check("with is not a joiner", sl.split_description("Single dark blue with white edge."), ("Dark blue", "Single with white edge.", ""))
+    check("a leftover that merely starts with a joiner-like prefix is fine", sl.split_description("Pink inner eye star."), ("Pink", "Inner eye star.", ""))
+    check("never a dangling leftover", sl.split_description("Shades of pink."), ("Shades of pink", "Shades of pink.", ""))
 
 
 def test_columns():
