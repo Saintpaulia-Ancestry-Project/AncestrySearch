@@ -2,7 +2,7 @@
 //  1. the shared folder (the browser's private file system stands in for a Drive folder, because a real folder picker cannot be driven here)
 //  2. the direct link with a QR code (a real WebRTC connection between the tabs; the camera is replaced by pasting the code, the share sheet by pasting the answer)
 import { spawn } from "node:child_process"; import { mkdtempSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
-const port = "9397", base = "http://127.0.0.1:8765/mycrosses/index.html";
+const port = "9397", base = "http://127.0.0.1:8765/Hybridizer/index.html";
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; const dir = mkdtempSync(join(tmpdir(), "edge-r-"));
 const proc = spawn(edge, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--remote-allow-origins=*", "--window-size=1100,1000",
   "--disable-features=WebRtcHideLocalIpsWithMdns", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "about:blank"], { stdio: "ignore" });

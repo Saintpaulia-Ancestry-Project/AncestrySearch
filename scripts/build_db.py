@@ -619,7 +619,7 @@ def main():
         split_database(tmp, out, old_out, now)
         tmp.unlink()
     (out.parent / "queries.sql").write_text(QUERIES_SQL, encoding="utf-8")
-    # what the Saintpaulia Hybridizer (site/mycrosses/) reads from the finished files (docs/official-db-contract.md)
+    # what the Saintpaulia Hybridizer (site/Hybridizer/) reads from the finished files (docs/official-db-contract.md)
     problems += hybridizer_contract.check(out, None if args.full else old_out)
 
     print(f"Built {out}  ({out.stat().st_size/1024:.0f} KB)" + ("" if args.full else f" + {old_out.name} ({old_out.stat().st_size/1024:.0f} KB)"))

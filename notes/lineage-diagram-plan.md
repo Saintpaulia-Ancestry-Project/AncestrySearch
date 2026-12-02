@@ -94,7 +94,7 @@ data. Useful for tracing a trait down a line.
 2. Leaf type ON by default, together with color and size.
 3. Phone: tap opens the cultivar; the tooltip is on long-press.
 4. Bicolor order does not matter: two halves; "Blue/white" and "White/blue" draw the same (store sorted).
-5. Hybridizer app (site/mycrosses) lineage view: same treatment later; out of scope for the first pass.
+5. Hybridizer app (site/Hybridizer) lineage view: same treatment later; out of scope for the first pass.
 
 ## Order of work
 1) spike the stripe (step 2.2) -> 2) parser + build columns + tests -> 3) graph labels/stripe/toggle -> 4) tooltip ->
@@ -120,5 +120,5 @@ Add the items to notes/todo.md once approved.
   abbreviations** drop-down under the controls (sizes with names, 24 swatches). site/avancestry.sqlite and avancestry-old.sqlite
   were rebuilt. Test: `python scripts/run_browser_test.py tests/lineage-traits-test.html` (25 checks) + scripts/test_traits.py.
 - Decided: NO leaf type. Highlight-a-trait (step 4) and the extras (step 5) are still open.
-- Not done: Hybridizer app (site/mycrosses) lineage view; commit/push (deploy rule: both sqlite files + xlsx go with the change).
+- Not done: Hybridizer app (site/Hybridizer) lineage view; commit/push (deploy rule: both sqlite files + xlsx go with the change).
 

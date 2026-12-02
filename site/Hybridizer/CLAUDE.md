@@ -1,7 +1,8 @@
-# Saintpaulia Hybridizer (site/mycrosses/)
+# Saintpaulia Hybridizer (site/Hybridizer/)
 
 A separate PWA inside the same repo and the same Pages deploy: records of the user's own crosses and seedlings (IndexedDB), joined
-to the official ancestry (in-memory sql.js on the official database). No server, no accounts. Live at /mycrosses/. Language rules, US English
+to the official ancestry (in-memory sql.js on the official database). No server, no accounts. Live at https://saintpaulia-ancestry-project.github.io/AncestrySearch/Hybridizer/ (the folder name is case sensitive on Pages).
+Renamed from /mycrosses/ on 2026-12-02: `site/mycrosses/` now holds ONLY a forwarding stub (index.html + redirect.js keep the query and #/route; sw.js retires the old service worker and its stored files, never the records, which live in IndexedDB for the whole site). Installed copies must be installed again from the new address. Delete the stub folder once the testers have moved. Language rules, US English
 and the licensing decisions in the root CLAUDE.md apply. The Hybridizer's users' own data stays theirs.
 
 ## Boundary with the Search app
@@ -11,8 +12,8 @@ and the licensing decisions in the root CLAUDE.md apply. The Hybridizer's users'
 - Do not edit the Search app's files (`site/app.js` etc.) for Hybridizer work, nor these files for Search work, unless the contract says so.
 
 ## Commands (Node is at C:\Program Files\nodejs, not on the shell PATH)
-- Unit tests: `node --test site/mycrosses/test/` (123). Browser checks (headless Edge, with `python scripts/serve.py --port 8765 --no-browser` running;
-  `offline`, `share` and `sync-routes` start what they need): `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`.
+- Unit tests: `node --test site/Hybridizer/test/` (123). Browser checks (headless Edge, with `python scripts/serve.py --port 8765 --no-browser` running;
+  `offline`, `share` and `sync-routes` start what they need): `node site/Hybridizer/tools/<name>-e2e.mjs <screenshot folder>`.
 - Browser checks showing ERR_CONNECTION_REFUSED on module loads mean TWO servers were bound to the same port (Windows allowed that until `scripts/serve.py` was fixed 2026-12-02;
   it now refuses to start twice, and serves each connection in its own thread). Stop the old `serve.py` processes, then retry.
 - When a file is added to or removed from this folder: `python scripts/make_precache.py` (the offline list; a test and the Pages workflow check it).
@@ -20,7 +21,7 @@ and the licensing decisions in the root CLAUDE.md apply. The Hybridizer's users'
 - Start-up safety net: `js/app/boot-watchdog.js` (a plain script, because the security policy allows no inline scripts and modules may be what failed). If the first screen is
   not drawn after 8 s it adds a notice INSIDE `<main>` (the app wipes it when it draws) with two repairs: re-fetch every file in precache.json uncached then reload, or remove the
   service worker and `hybridizer-*` caches then reload (records in IndexedDB are never touched). Reason: after an update the browser may mix old cached files (the server's
-  max-age is 10 minutes) with new ones. Test: `node site/mycrosses/tools/watchdog-e2e.mjs <screenshot folder>` (blocks main.js to simulate the failure).
+  max-age is 10 minutes) with new ones. Test: `node site/Hybridizer/tools/watchdog-e2e.mjs <screenshot folder>` (blocks main.js to simulate the failure).
 
 ## Where things are
 - `js/core` (records, ids, adapters), `js/sync` (zip sync file, merge, folder/link transfer, pairing), `js/app` (views, official DB, lineage, offline).

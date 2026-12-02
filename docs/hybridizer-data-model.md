@@ -1,7 +1,7 @@
 # Saintpaulia Hybridizer: the local data model (stage 2)
 
-Code: `site/mycrosses/js/core/` (plain ES modules, no dependencies, no screen code). Tests: `node --test site/mycrosses/test/` (memory storage) and
-`site/mycrosses/test/browser.html` (real IndexedDB). The sync file (stage 3) will be described in `docs/sync-format.md`.
+Code: `site/Hybridizer/js/core/` (plain ES modules, no dependencies, no screen code). Tests: `node --test site/Hybridizer/test/` (memory storage) and
+`site/Hybridizer/test/browser.html` (real IndexedDB). The sync file (stage 3) will be described in `docs/sync-format.md`.
 
 ## Where the data lives
 - The user's records and photo files are stored in the browser's IndexedDB (database `saintpaulia-hybridizer`). The official Ancestry database is separate and read-only.

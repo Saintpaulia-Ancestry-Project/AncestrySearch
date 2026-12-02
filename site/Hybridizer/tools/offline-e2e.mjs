@@ -1,7 +1,7 @@
 // The service worker and the offline copy, in headless Edge against a small web server of our own (so the network can really be switched off).
 import { spawn } from "node:child_process"; import http from "node:http"; import { createReadStream, statSync, cpSync, existsSync, appendFileSync, mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { extname, resolve, dirname, join } from "node:path"; import { fileURLToPath } from "node:url"; import { tmpdir } from "node:os";
-const port = "9395", WEB = 8790, base = `http://127.0.0.1:${WEB}/mycrosses/index.html`;
+const port = "9395", WEB = 8790, base = `http://127.0.0.1:${WEB}/Hybridizer/index.html`;
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; const dir = mkdtempSync(join(tmpdir(), "edge-o-"));
 const proc = spawn(edge, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--remote-allow-origins=*", "--window-size=1200,900", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,7 +25,7 @@ const goHash = async (h) => { await ev(`location.hash = ${JSON.stringify(h)}`); 
 // ---- a small web server that behaves like GitHub Pages (10 minute cache headers, ETags), serving a COPY of the site so a file can be changed during the test
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = mkdtempSync(join(tmpdir(), "site-copy-"));
-cpSync(join(SITE, "mycrosses"), join(ROOT, "mycrosses"), { recursive: true, filter: (p) => !/[\\/](tools|test)([\\/]|$)/.test(p) });
+cpSync(join(SITE, "Hybridizer"), join(ROOT, "Hybridizer"), { recursive: true, filter: (p) => !/[\\/](tools|test)([\\/]|$)/.test(p) });
 cpSync(join(SITE, "vendor"), join(ROOT, "vendor"), { recursive: true });
 for (const f of ["avancestry.sqlite", "avancestry-old.sqlite"]) cpSync(join(SITE, f), join(ROOT, f));
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json", ".png": "image/png", ".ico": "image/x-icon", ".wasm": "application/wasm" };
@@ -43,7 +43,7 @@ const online = () => new Promise((r) => { server = makeServer(); server.listen(W
 const offline = () => new Promise((r) => { server.closeAllConnections(); server.close(r); });
 await online();
 
-const EXPECTED = JSON.parse(readFileSync(join(SITE, "mycrosses/precache.json"), "utf8")).files.length;          // everything the worker is meant to store
+const EXPECTED = JSON.parse(readFileSync(join(SITE, "Hybridizer/precache.json"), "utf8")).files.length;          // everything the worker is meant to store
 const shellKeys = () => ev("(async()=>(await (await caches.open('hybridizer-shell-v1')).keys()).map(r=>new URL(r.url).pathname))()");
 const swInfo = () => ev("(async()=>{const r=await navigator.serviceWorker.getRegistrations(); return {regs:r.length, controlled:!!navigator.serviceWorker.controller}})()");
 const home = () => until("document.querySelector('h1')?.textContent==='Home'", 20000);
@@ -55,14 +55,14 @@ await send("Page.navigate", { url: base });
 check("the app opens online", await home());
 check("the worker registers and, once active, stores the whole app (the precache list)", await until(`(async()=>{const k=await caches.keys(); if(!k.includes('hybridizer-shell-v1')) return false; return (await (await caches.open('hybridizer-shell-v1')).keys()).length>=${EXPECTED}})()`, 30000), String((await shellKeys()).length));
 const keys = await shellKeys();
-check("it stored index.html, the code, the styles, the manifest, sql.js and its wasm, and the graph libraries", ["/mycrosses/index.html", "/mycrosses/js/app/main.js", "/mycrosses/css/app.css", "/mycrosses/manifest.webmanifest", "/vendor/sql-wasm.js", "/vendor/sql-wasm.wasm", "/vendor/cytoscape.min.js"].every((p) => keys.includes(p)), JSON.stringify(keys.slice(0, 5)));
+check("it stored index.html, the code, the styles, the manifest, sql.js and its wasm, and the graph libraries", ["/Hybridizer/index.html", "/Hybridizer/js/app/main.js", "/Hybridizer/css/app.css", "/Hybridizer/manifest.webmanifest", "/vendor/sql-wasm.js", "/vendor/sql-wasm.wasm", "/vendor/cytoscape.min.js"].every((p) => keys.includes(p)), JSON.stringify(keys.slice(0, 5)));
 check("test pages, tools and the worker itself are not stored", !keys.some((p) => /\/(tools|test)\//.test(p) || p.endsWith("/sw.js")));
 await ev("navigator.serviceWorker.ready.then(() => 1)");          // the worker must be ACTIVE before a reload can be under its control
 await reload(); await home();
 check("after a reload the worker answers for the page", (await swInfo()).controlled === true, JSON.stringify(await swInfo()));
 
 // ---- network first: while online a changed file wins at once (the server allows caching for 10 minutes, a plain cache would keep the old one)
-appendFileSync(join(ROOT, "mycrosses/css/app.css"), "\nbody { --sw-test-marker: 42; }\n");
+appendFileSync(join(ROOT, "Hybridizer/css/app.css"), "\nbody { --sw-test-marker: 42; }\n");
 await reload(); await home();
 check("a changed file is picked up on the next load even though the server allows caching for 10 minutes", (await ev("getComputedStyle(document.body).getPropertyValue('--sw-test-marker').trim()")) === "42");
 
@@ -94,10 +94,10 @@ await online();
 
 // ---- the safety valve and the kill switch
 await goHash("#/settings"); await until("[...document.querySelectorAll('#main button')].some(b=>b.textContent.includes('Clear the offline copy'))");
-await ev("(async()=>{await caches.open('hybridizer-shell-v0-old'); const c=await caches.open('hybridizer-shell-v1'); await c.put('/mycrosses/__stale__', new Response('stale')); return 1})()");
+await ev("(async()=>{await caches.open('hybridizer-shell-v0-old'); const c=await caches.open('hybridizer-shell-v1'); await c.put('/Hybridizer/__stale__', new Response('stale')); return 1})()");
 await ev("window.confirm = () => true; [...document.querySelectorAll('#main button')].find(b=>b.textContent.includes('Clear the offline copy')).click()"); await sleep(1500);
 await home();
-check("Clear the offline copy removes the old stored files and starts afresh; the records stay", await until("(async()=>{const k=await caches.keys(); const c=await caches.open('hybridizer-shell-v1'); const stale=await c.match('/mycrosses/__stale__'); return !stale && !k.includes('hybridizer-shell-v0-old')})()", 20000) && (await ev("(async()=>(await window.__hyb.repo.list('crosses')).length)()")) === 2);
+check("Clear the offline copy removes the old stored files and starts afresh; the records stay", await until("(async()=>{const k=await caches.keys(); const c=await caches.open('hybridizer-shell-v1'); const stale=await c.match('/Hybridizer/__stale__'); return !stale && !k.includes('hybridizer-shell-v0-old')})()", 20000) && (await ev("(async()=>(await window.__hyb.repo.list('crosses')).length)()")) === 2);
 await send("Page.navigate", { url: base + "?nosw=1" }); await home(); await sleep(1500);
 check("?nosw=1 removes the worker and every stored copy, and the app still works", (await swInfo()).regs === 0 && (await ev("(async()=>(await caches.keys()).filter(k=>k.startsWith('hybridizer-')).length)()")) === 0, JSON.stringify(await swInfo()));
 check("without the worker the records are still there", (await ev("(async()=>(await window.__hyb.repo.list('crosses')).length)()")) === 2);

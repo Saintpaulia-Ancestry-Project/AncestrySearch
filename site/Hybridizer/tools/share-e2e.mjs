@@ -2,7 +2,7 @@
 // The phone's Share menu is simulated by a helper page (outside the app, so the app's own security policy does not apply to it) that posts a real multipart form.
 import { spawn } from "node:child_process"; import http from "node:http"; import { createReadStream, statSync, cpSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { extname, resolve, dirname, join } from "node:path"; import { fileURLToPath } from "node:url"; import { tmpdir } from "node:os";
-const port = "9396", WEB = 8791, ORIGIN = `http://127.0.0.1:${WEB}`, base = `${ORIGIN}/mycrosses/index.html`;
+const port = "9396", WEB = 8791, ORIGIN = `http://127.0.0.1:${WEB}`, base = `${ORIGIN}/Hybridizer/index.html`;
 const edge = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; const dir = mkdtempSync(join(tmpdir(), "edge-sh-"));
 const proc = spawn(edge, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--remote-allow-origins=*", "--window-size=1200,900", "about:blank"], { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -25,11 +25,11 @@ const until = async (expr, ms = 15000) => { const t0 = Date.now(); while (Date.n
 // ---- a Pages-like server on a COPY of the site, plus the helper page that plays the part of the Share menu
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ROOT = mkdtempSync(join(tmpdir(), "site-share-"));
-cpSync(join(SITE, "mycrosses"), join(ROOT, "mycrosses"), { recursive: true, filter: (p) => !/[\\/](tools|test)([\\/]|$)/.test(p) });
+cpSync(join(SITE, "Hybridizer"), join(ROOT, "Hybridizer"), { recursive: true, filter: (p) => !/[\\/](tools|test)([\\/]|$)/.test(p) });
 cpSync(join(SITE, "vendor"), join(ROOT, "vendor"), { recursive: true });
 for (const f of ["avancestry.sqlite", "avancestry-old.sqlite"]) cpSync(join(SITE, f), join(ROOT, f));
 writeFileSync(join(ROOT, "helper.html"), `<!doctype html><meta charset="utf-8"><title>helper</title>
-<form id="f" method="post" action="/mycrosses/share-target" enctype="multipart/form-data"><input type="file" name="file" id="file"></form>
+<form id="f" method="post" action="/Hybridizer/share-target" enctype="multipart/form-data"><input type="file" name="file" id="file"></form>
 <script>
   const f = document.getElementById("f");
   window.shareWith = (kind) => {

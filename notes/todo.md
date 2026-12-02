@@ -27,7 +27,8 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - [x] Species drawn as hexagons 2026-12-01 (+ Key line; 56 checks).
 - Not planned: leaf type (decided). The camera marker and the Hybridizer version are listed under the Hybridizer app below.
 
-## Hybridizer app (`site/mycrosses/`)
+## Hybridizer app (`site/Hybridizer/`)
+- [ ] **Remove the forwarding stub `site/mycrosses/`** (index.html, redirect.js, sw.js) once the testers have moved to /Hybridizer/ (renamed 2026-12-02). Until then keep it: old installs and bookmarks use it.
 - [ ] **Push the held local commits (14 as of 2026-12-02), then test install and offline on the LIVE site.** Device results (user, 2026-12-02): the
   direct link with a QR code WORKED (scanning included); the shared folder WORKED on an iPad and a Samsung Android phone; sharing a file to WhatsApp
   WORKED. After the push (2026-12-02) on the user's PC: the app installs, the installed app and the browser tab look and work the same, and it opens offline (a first
@@ -45,7 +46,7 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
   repeated badge, species hexagon. Reuse `site/lineage-swatches.js` and the same official-database columns; your own crosses have no
   parsed traits unless their color and size are parsed the same way (`scripts/traits_lib.py` has a Python version only: a JS port or
   stored fields are needed). Plan in `notes/lineage-diagram-plan.md`. If the camera marker is built first, include it.
-- [x] **Check the app for species wording:** DONE 2026-12-02 (species nodes and hexagons in the lineage, "(parent only)" in the picker; see `site/mycrosses/CLAUDE.md`). Offline, a species that is a DIRECT parent still reads "official cultivar" (the saved snapshot has no kind).
+- [x] **Check the app for species wording:** DONE 2026-12-02 (species nodes and hexagons in the lineage, "(parent only)" in the picker; see `site/Hybridizer/CLAUDE.md`). Offline, a species that is a DIRECT parent still reads "official cultivar" (the saved snapshot has no kind).
 - [ ] Possible polish (not planned): cut (Ctrl+X) and column/row heading selection in the spreadsheet; an "has this cultivar as an
   ancestor" filter; a legend inside the graph canvas. See "Still to do" in `notes/my-crosses-plan.md`.
 

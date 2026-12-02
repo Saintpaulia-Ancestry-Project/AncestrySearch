@@ -12,7 +12,7 @@
 
   /**
    * "shell" (the app and its libraries), "official-db" (the two database files) or "pass" (not ours: the worker does not touch it).
-   * appBase: the address of the folder the worker lives in (".../mycrosses/"); siteBase: the site root ("https://host/").
+   * appBase: the address of the folder the worker lives in (".../Hybridizer/"); siteBase: the site root ("https://host/").
    */
   function classify(url, method, appBase, siteBase) {
     if (method !== "GET") return "pass";

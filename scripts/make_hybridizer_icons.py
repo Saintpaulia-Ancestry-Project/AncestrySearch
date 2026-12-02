@@ -1,4 +1,4 @@
-"""Create the icons of the Saintpaulia Hybridizer app (site/mycrosses/) from a pink bloom illustration in source/.
+"""Create the icons of the Saintpaulia Hybridizer app (site/Hybridizer/) from a pink bloom illustration in source/.
 
 One bloom is cropped, the white background and the neighbouring leaf are made transparent, and the result is written at the sizes
 browsers and phones ask for (same method as make_icons.py, which makes the main site's icons).
@@ -12,7 +12,7 @@ from make_icons import largest_shape
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "source" / "428ebd7b-3e8e-48ea-b015-42f6a301159c (pink).png"
-APP = ROOT / "site" / "mycrosses"
+APP = ROOT / "site" / "Hybridizer"
 ICONS = APP / "icons"
 
 BOX = (90, 25, 695, 620)      # the top-left bloom in the 1402 x 1122 original (a leaf tip is inside the box and is removed below)

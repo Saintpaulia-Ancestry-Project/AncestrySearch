@@ -1,7 +1,7 @@
 # Saintpaulia Hybridizer: the sync file (format version 1)
 
 A sync file moves one person's own records between that person's devices, and doubles as a full backup. It is a plain zip file. Nothing in it is meant for
-anyone else and the app never uploads it: the user saves or shares it themselves (Drive folder, share sheet, download). Code: `site/mycrosses/js/sync/`.
+anyone else and the app never uploads it: the user saves or shares it themselves (Drive folder, share sheet, download). Code: `site/Hybridizer/js/sync/`.
 The data model is in `docs/hybridizer-data-model.md`.
 
 ## How a file travels (the bytes are the same on every route)
@@ -86,4 +86,4 @@ A lost passphrase means the file cannot be opened. Backups and files made earlie
 - schema 2 (2026-11-23) added `crosses.hybridizer`. A version 1 file (no such field, no stamp for it) is still valid; a version 1 app refuses a version 2 file ("update or reload the app").
 
 ## Restoring from a backup (not part of the file format; how the app uses a file)
-Importing a file MERGES (rules above), so it can never bring back an older value: an edit made after the backup is newer than the backup and wins. To go back, the app offers **Restore from this file**: it lists every value that differs from the file where this device's value is newer (per record, per field), the person ticks the ones to bring back, and each chosen value is written as an ordinary NEW edit (fresh stamp) so it also reaches the other devices. A record in the Trash here that is alive in the file can be brought back; a record erased here stays erased (a tombstone is final); a record that is only in the file is added by the merge that restore starts with. Fields the backup's app version did not have (no stamp in the file) are never blanked. The app offers to download a safety copy of the current state first. Code: site/mycrosses/js/sync/restore.js.
+Importing a file MERGES (rules above), so it can never bring back an older value: an edit made after the backup is newer than the backup and wins. To go back, the app offers **Restore from this file**: it lists every value that differs from the file where this device's value is newer (per record, per field), the person ticks the ones to bring back, and each chosen value is written as an ordinary NEW edit (fresh stamp) so it also reaches the other devices. A record in the Trash here that is alive in the file can be brought back; a record erased here stays erased (a tombstone is final); a record that is only in the file is added by the merge that restore starts with. Fields the backup's app version did not have (no stamp in the file) are never blanked. The app offers to download a safety copy of the current state first. Code: site/Hybridizer/js/sync/restore.js.

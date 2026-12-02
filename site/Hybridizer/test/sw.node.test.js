@@ -7,7 +7,7 @@ import { join, relative, sep } from "node:path";
 import "../js/app/sw-rules.js";
 
 const R = globalThis.SWRules;
-const APP = "https://example.org/AncestrySearch/mycrosses/", SITE = "https://example.org/AncestrySearch/";
+const APP = "https://example.org/AncestrySearch/Hybridizer/", SITE = "https://example.org/AncestrySearch/";
 const kind = (u, m = "GET") => R.classify(u, m, APP, SITE);
 const here = (p) => fileURLToPath(new URL("../" + p, import.meta.url));
 
@@ -60,9 +60,9 @@ test("the manifest is installable: name, start address, standalone display, 192 
 test("share target: the manifest posts a multipart file (zip, or text because the app's own Share button sends .zip.txt) to an address inside the worker's scope", () => {
   const m = JSON.parse(readFileSync(here("manifest.webmanifest"), "utf8")), st = m.share_target;
   assert.equal(st.method, "POST"); assert.equal(st.enctype, "multipart/form-data");
-  assert.equal(new URL(st.action, "https://example.org/AncestrySearch/mycrosses/").href, "https://example.org/AncestrySearch/mycrosses/" + R.SHARE_PATH, "the manifest and the worker agree on the address");
+  assert.equal(new URL(st.action, "https://example.org/AncestrySearch/Hybridizer/").href, "https://example.org/AncestrySearch/Hybridizer/" + R.SHARE_PATH, "the manifest and the worker agree on the address");
   const accept = st.params.files[0].accept; assert.equal(st.params.files[0].name, "file");
   for (const a of ["application/zip", "text/plain", ".zip"]) assert.ok(accept.includes(a), a);
   assert.match(R.SHARE_CACHE, /^hybridizer-share-v\d+$/, "named hybridizer-*, so the Clear button removes it too");
-  assert.equal(kind("https://example.org/AncestrySearch/mycrosses/" + R.SHARE_PATH, "POST"), "pass", "the share is answered by its own handler, not the file rules");
+  assert.equal(kind("https://example.org/AncestrySearch/Hybridizer/" + R.SHARE_PATH, "POST"), "pass", "the share is answered by its own handler, not the file rules");
 });

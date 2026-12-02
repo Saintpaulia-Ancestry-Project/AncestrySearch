@@ -1,4 +1,4 @@
-"""Write site/mycrosses/precache.json: the files the service worker stores when it is installed, so the app opens offline from the very first start.
+"""Write site/Hybridizer/precache.json: the files the service worker stores when it is installed, so the app opens offline from the very first start.
 
     python scripts/make_precache.py
 
@@ -9,7 +9,7 @@ The Pages workflow runs it too; a Node test fails when the committed list is out
 import json
 from pathlib import Path
 
-APP = Path(__file__).resolve().parent.parent / "site" / "mycrosses"
+APP = Path(__file__).resolve().parent.parent / "site" / "Hybridizer"
 SKIP_DIRS = {"tools", "test"}
 SKIP_FILES = {"sync-test.html", "package.json", "precache.json", "sw.js"}
 VENDOR = ["sql-wasm.js", "sql-wasm.wasm", "cytoscape.min.js", "dagre.min.js", "cytoscape-dagre.js", "qrcode.min.js", "jsQR.js"]

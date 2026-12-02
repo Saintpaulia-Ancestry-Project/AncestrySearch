@@ -57,4 +57,4 @@ Nothing found blocks Stage 2. Four things are NOT yet proven (see "Open items"):
 7. Still waiting on the user: sending the draft message to the Gesneriad Reference Web editors (see notes/gesneriads-species-photos-plan.md).
 
 ## Next: Stage 2
-Local schema and IndexedDB layer in `site/mycrosses/`, the sync-file format with dry-run and one-transaction import, Node tests for the zip reader and the merge rules, and `docs/sync-format.md` (see the plan, "Stages").
+Local schema and IndexedDB layer in `site/Hybridizer/`, the sync-file format with dry-run and one-transaction import, Node tests for the zip reader and the merge rules, and `docs/sync-format.md` (see the plan, "Stages").

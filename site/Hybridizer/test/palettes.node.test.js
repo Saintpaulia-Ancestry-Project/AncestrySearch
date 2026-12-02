@@ -22,7 +22,7 @@ test("high contrast modes use pure black and white", () => {
   }
 });
 
-test("css/themes.css is up to date (run: node site/mycrosses/tools/make-themes.mjs)", () => {
+test("css/themes.css is up to date (run: node site/Hybridizer/tools/make-themes.mjs)", () => {
   const file = readFileSync(fileURLToPath(new URL("../css/themes.css", import.meta.url)), "utf8");
   assert.equal(file, themesCss());
 });

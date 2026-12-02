@@ -1,4 +1,4 @@
-"""The part of the official database the Saintpaulia Hybridizer (site/mycrosses/) depends on.
+"""The part of the official database the Saintpaulia Hybridizer (site/Hybridizer/) depends on.
 
 docs/official-db-contract.md explains each line. build_db.py calls check() after it writes the database, so a change
 that would break the Hybridizer fails the build ("All checks passed." is not printed). Run it alone with
