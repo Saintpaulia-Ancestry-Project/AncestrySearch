@@ -17,6 +17,10 @@ and the licensing decisions in the root CLAUDE.md apply. The Hybridizer's users'
   it now refuses to start twice, and serves each connection in its own thread). Stop the old `serve.py` processes, then retry.
 - When a file is added to or removed from this folder: `python scripts/make_precache.py` (the offline list; a test and the Pages workflow check it).
 - Icons: `scripts/make_hybridizer_icons.py`.
+- Start-up safety net: `js/app/boot-watchdog.js` (a plain script, because the security policy allows no inline scripts and modules may be what failed). If the first screen is
+  not drawn after 8 s it adds a notice INSIDE `<main>` (the app wipes it when it draws) with two repairs: re-fetch every file in precache.json uncached then reload, or remove the
+  service worker and `hybridizer-*` caches then reload (records in IndexedDB are never touched). Reason: after an update the browser may mix old cached files (the server's
+  max-age is 10 minutes) with new ones. Test: `node site/mycrosses/tools/watchdog-e2e.mjs <screenshot folder>` (blocks main.js to simulate the failure).
 
 ## Where things are
 - `js/core` (records, ids, adapters), `js/sync` (zip sync file, merge, folder/link transfer, pairing), `js/app` (views, official DB, lineage, offline).
