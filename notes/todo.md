@@ -28,17 +28,25 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - Not planned: leaf type (decided). The camera marker and the Hybridizer version are listed under the Hybridizer app below.
 
 ## Hybridizer app (`site/Hybridizer/`)
+- [ ] **NEXT: phone checks of the Hybridizer, installed from the NEW address** (`/Hybridizer/`; pushed 2026-12-02, nothing is held back any more).
+  Done so far (user, 2026-12-02): the direct link with a QR code WORKED (scanning included); the shared folder WORKED on an iPad and a Samsung
+  Android phone; sharing a file to WhatsApp WORKED; on the PC the new address and a freshly installed app work, the installed app and the browser
+  tab are alike, and it opens offline (a first "Loading..." was old cached files mixed with new ones; a hard refresh fixed it and a start-up notice now
+  covers it). STILL TO CONFIRM on the phone (Android Chrome, installed app): Install app; the app opens offline; the storage-persistence request;
+  the Share menu entry (Web Share Target) opens the Sync page with the preview and imports nothing by itself; a large file through the Share menu;
+  the folder permission kept after closing the phone's browser; a Wi-Fi with client isolation (the link should fail with a clear message);
+  iPhone "Add to Home Screen" and its storage rules; the lineage view of a seedling with a species parent (hexagon, "(species)") and "(parent only)"
+  in the picker on a phone. Details: end of the "Service worker", "Web Share Target" and "Shared folder and direct link" sections of
+  `notes/my-crosses-plan.md`. Record each result here and in the memory note `hybridizer-unpushed-phone-test`.
+- [ ] **Send a named new hybrid from the Hybridizer to the Saintpaulia Ancestry input system** (added 2026-12-02; NOT designed yet, nothing decided).
+  When a seedling gets its name, the person should be able to submit it as a new cultivar with its parentage, without retyping. Ideas to weigh:
+  reuse the existing review path (`#/submit` and `#/quick` -> Apps Script receiver -> private Sheet -> `scripts/import_submissions.py`) and its row
+  format (parents of official cultivars as `id:<slug>`, hybridizer, description, size, photos, the CC BY-NC-SA permission box); the Hybridizer page's
+  security policy allows connections only to its own site (`connect-src 'self'`), so either that is widened for the receiver address or the app hands
+  over a file/prefilled form on the Ancestry site instead; decide what is sent (the cross's seed and pollen parents, hybridizer name, date, traits,
+  photos), that nothing is sent without a click and a clear preview, and what happens when the name already exists. Check `notes/submission-form-plan.md`
+  and `notes/quick-add-plan.md` first.
 - [ ] **Remove the forwarding stub `site/mycrosses/`** (index.html, redirect.js, sw.js) once the testers have moved to /Hybridizer/ (renamed 2026-12-02). Until then keep it: old installs and bookmarks use it.
-- [ ] **Push the held local commits (14 as of 2026-12-02), then test install and offline on the LIVE site.** Device results (user, 2026-12-02): the
-  direct link with a QR code WORKED (scanning included); the shared folder WORKED on an iPad and a Samsung Android phone; sharing a file to WhatsApp
-  WORKED. After the push (2026-12-02) on the user's PC: the app installs, the installed app and the browser tab look and work the same, and it opens offline (a first
-  "Loading..." was old cached files mixed with new ones; fixed by a hard refresh; a start-up notice now covers it). After the move to /Hybridizer/ (pushed 2026-12-02) the new address and a freshly installed app work on the PC. STILL TO CONFIRM on the PHONE (Android Chrome, installed app, installed from the NEW address):
-  Install app; the app opens offline; the storage-persistence request; the Share menu entry (Web Share Target) opens the Sync page with the preview and
-  imports nothing by itself; a large file through the Share menu; iPhone "Add to Home Screen" and its storage rules; a Wi-Fi with client isolation (the link
-  should fail with a clear message); the folder permission kept after closing the phone's browser; the lineage view of a seedling with a species parent
-  (hexagon, "(species)") and "(parent only)" in the picker on a phone. Details: end of the "Service worker", "Web Share Target" and "Shared folder and
-  direct link" sections of `notes/my-crosses-plan.md`. Before pushing: `python scripts/make_precache.py` only if files were added or removed (none
-  since the last list); expect the two-job Pages workflow. How to push: memory note `github-push-access`.
 - [ ] **Camera marker on the lineage diagram:** a small camera mark after the name (label suffix, not an image) for cultivars with a hosted
   photo or an AVSA gallery link (tables `images` and `external_photos`); add to the graph, the outline, the Highlight drop-down ("Has a photo") and the Key.
 - [ ] **Same lineage treatment in the Hybridizer app lineage view** (graph and outline on the seedling and cross pages, `js/app/lineage.js`,
