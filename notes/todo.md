@@ -32,7 +32,7 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - [ ] **Push the held local commits (14 as of 2026-12-02), then test install and offline on the LIVE site.** Device results (user, 2026-12-02): the
   direct link with a QR code WORKED (scanning included); the shared folder WORKED on an iPad and a Samsung Android phone; sharing a file to WhatsApp
   WORKED. After the push (2026-12-02) on the user's PC: the app installs, the installed app and the browser tab look and work the same, and it opens offline (a first
-  "Loading..." was old cached files mixed with new ones; fixed by a hard refresh; a start-up notice now covers it). STILL TO CONFIRM on the PHONE (Android Chrome, installed app):
+  "Loading..." was old cached files mixed with new ones; fixed by a hard refresh; a start-up notice now covers it). After the move to /Hybridizer/ (pushed 2026-12-02) the new address and a freshly installed app work on the PC. STILL TO CONFIRM on the PHONE (Android Chrome, installed app, installed from the NEW address):
   Install app; the app opens offline; the storage-persistence request; the Share menu entry (Web Share Target) opens the Sync page with the preview and
   imports nothing by itself; a large file through the Share menu; iPhone "Add to Home Screen" and its storage rules; a Wi-Fi with client isolation (the link
   should fail with a clear message); the folder permission kept after closing the phone's browser; the lineage view of a seedling with a species parent
