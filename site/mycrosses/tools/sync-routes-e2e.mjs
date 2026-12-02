@@ -26,7 +26,7 @@ async function openTab(label) {
   await send("Browser.setDownloadBehavior", { behavior: "deny" });
   // a headless browser may lack the folder picker: the app only needs the function to exist (the folder itself is put in place by the test)
   await send("Page.addScriptToEvaluateOnNewDocument", { source: "if (!window.showDirectoryPicker) window.showDirectoryPicker = async () => { throw new DOMException('no picker here', 'AbortError'); };" });
-  const shot = async (name) => { const r = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.argv[2], name + ".png"), Buffer.from(r.result.data, "base64")); };
+  const shot = async (name) => { await send("Page.bringToFront"); /* newer Edge cannot capture a background tab, and this script drives two */ const r = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(process.argv[2], name + ".png"), Buffer.from(r.result.data, "base64")); };
   const api = { label, send, ev, until, shot,
     async open(db, hash = "") { await send("Page.navigate", { url: `${base}?db=${db}&x=${Date.now()}${hash}` }); await sleep(300); await until("document.querySelector('h1')?.textContent==='Home'", 20000); },
     text: () => ev("document.getElementById('main')?.innerText || ''"),
