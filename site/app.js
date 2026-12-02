@@ -309,8 +309,10 @@ function renderSearch(app, params) {
     ...ftsTerms(searchWords(state.co), "color"), ...ftsTerms(searchWords(state.tx))];
   const hasText = !!(words.length || advFts.length);
   const useFts = hasText && !reg;
-  // each file has its own index; with the old names attached the matches of both are combined
-  const ftsPart = (s) => `SELECT l.* FROM ${s}cultivars_fts JOIN ${s}cultivar_list l ON l.rid = cultivars_fts.docid WHERE cultivars_fts MATCH :m`;
+  // each file has its own index; with the old names attached the matches of both are combined.
+  // CROSS JOIN fixes the loop order (index first): with a plain JOIN SQLite flattens the UNION into the ORDER BY and runs the
+  // MATCH once per record (13 s per search with both files attached instead of 10 ms).
+  const ftsPart = (s) => `SELECT l.* FROM ${s}cultivars_fts CROSS JOIN ${s}cultivar_list l ON l.rid = cultivars_fts.docid WHERE cultivars_fts MATCH :m`;
   const from = useFts ? (OLD.state === "ready" && oldDb ? `(${ftsPart("main.")} UNION ALL ${ftsPart("old.")}) l` : `(${ftsPart("")}) l`) : "cultivar_list l";
   if (reg) { where.push("l.registration_no = :reg"); bind.reg = reg; }
 
