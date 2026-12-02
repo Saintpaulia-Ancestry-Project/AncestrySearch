@@ -25,8 +25,7 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
 - [x] Trait highlighting built 2026-12-01 (Highlight drop-down: 13 color hues + 9 sizes; graph and outline; 41 checks in tests/lineage-traits-test.html).
 - [x] Repeated-ancestor badge built 2026-12-01 (×N, graph + outline + Highlight option + Key text; 52 checks in tests/lineage-traits-test.html).
 - [x] Species drawn as hexagons 2026-12-01 (+ Key line; 56 checks).
-- [ ] Next ideas: camera marker. No leaf type (decided).
-- [ ] Same treatment in the Hybridizer app lineage view (site/mycrosses).
+- Not planned: leaf type (decided). The camera marker and the Hybridizer version are listed under the Hybridizer app below.
 
 ## Hybridizer app (`site/mycrosses/`)
 - [ ] **Phone and device tests, then push the 10 held local commits** (service worker, install, Web Share Target, shared folder,
@@ -34,6 +33,13 @@ comes up, add it here and keep `CLAUDE.md` for decisions and how things work.
   restart), scanning with a real camera, the Share button for the answer, a Wi-Fi with client isolation, an iPhone. Checklists are at the
   end of the "Shared folder and direct link" and "Service worker" sections of `notes/my-crosses-plan.md`. Before pushing: run
   `python scripts/make_precache.py` if files were added, and expect the two-job Pages workflow. How to push: memory note `github-push-access`.
+- [ ] **Camera marker on the lineage diagram:** a small camera mark after the name (label suffix, not an image) for cultivars with a hosted
+  photo or an AVSA gallery link (tables `images` and `external_photos`); add to the graph, the outline, the Highlight drop-down ("Has a photo") and the Key.
+- [ ] **Same lineage treatment in the Hybridizer app lineage view** (graph and outline on the seedling and cross pages, `js/app/lineage.js`,
+  `views/lineage.js`): color band (24 swatches, `color_swatch`/`color_swatch2`), size code, Show toggles, tooltip, Key drop-down, Highlight, `×N`
+  repeated badge, species hexagon. Reuse `site/lineage-swatches.js` and the same official-database columns; your own crosses have no
+  parsed traits unless their color and size are parsed the same way (`scripts/traits_lib.py` has a Python version only: a JS port or
+  stored fields are needed). Plan in `notes/lineage-diagram-plan.md`. If the camera marker is built first, include it.
 - [ ] **Check the app for species wording:** the parent picker and lineage view may still say Hybridizer or Ancestors for a species.
 - [ ] Possible polish (not planned): cut (Ctrl+X) and column/row heading selection in the spreadsheet; an "has this cultivar as an
   ancestor" filter; a legend inside the graph canvas. See "Still to do" in `notes/my-crosses-plan.md`.
