@@ -1,7 +1,7 @@
 # Saintpaulia Hybridizer: Stage 1 report (storage and transfer tests)
 
 Date: 2026-11-17. Raw evidence and day-by-day notes: notes/my-crosses-plan.md (sections "Stage 1 storage tests", "Android ...", "Direct link ...").
-Test page: site/spike-hybridizer/ (temporary; remove after the open items below are closed).
+Test page: site/spike-hybridizer/ (temporary; DELETED 2026-12-02, the test is done; it stays in git history).
 Devices: Windows 10 PC (Edge 157 headless and Chrome 157), Android 10 phone (Chrome 157, 4 GB RAM), a laptop and an iPad (direct-link tests only). Synthetic data (1,200 seedlings, 1,200 photos) plus real camera photos.
 
 ## Verdict

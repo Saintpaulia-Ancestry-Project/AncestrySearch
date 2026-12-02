@@ -115,6 +115,13 @@ notes/freeze-plan.md, phase 2); only work still to be decided goes to reports/ou
 - Keep Notes as free text until patterns deserve their own columns. Links in
   Notes go to cultivar_links.
 
+## Two apps, one repo
+1. **Saintpaulia Ancestry Search** (everything in site/ except mycrosses/, plus data/, scripts/, reports/): this file.
+2. **Saintpaulia Hybridizer** (site/mycrosses/): its own CLAUDE.md, tests and notes; work on it from that folder.
+They share only the official database (the contract in docs/official-db-contract.md, enforced by scripts/hybridizer_contract.py inside
+build_db.py), the vendored libraries in site/vendor/, and the one Pages deploy. Changing a table, view, column or meta key the contract lists means
+updating the Hybridizer and the contract in the same commit.
+
 ## Repo layout
 data/ (the master CSVs), scripts/ (master_edit.py, apply_check_decisions.py, import_submissions.py, build_db.py, scripts/archive/),
 reports/ (generated inspection reports), site/ (front end, built .sqlite,
@@ -318,8 +325,7 @@ clone entry s-shumensis-b-burtt. One non-species cultivar still has the people r
 A species x species cross (e.g. S. 5b. cl. magungensis x S. 5i. cl. velutinus) is the only species record that may have parentage; its panel
 is headed "Hybrid of two species" (user: never "natural"; more such crosses will be added) and keeps the lineage tabs. Species page: the intro text
 runs full width beside one hosted species photo (the first by sort order, currently the user's own S. 5a. cl. grandifolius No. 237, credit
-Graham Goode, added with add_images.py) and the groups sit under the title "Streptocarpus section Saintpaulia". OPEN: site/mycrosses (the Hybridizer app)
-was not checked for species wording (Hybridizer / Ancestors labels in its parent picker and lineage view).
+Graham Goode, added with add_images.py) and the groups sit under the title "Streptocarpus section Saintpaulia". (Open item for the Hybridizer's species wording: site/mycrosses/CLAUDE.md.)
 
 ## Contributor submissions (decided with the user; full plan in notes/submission-form-plan.md)
 Custom form `#/submit` (multi-cultivar batches) -> Google Apps Script receiver -> private Google Sheet as review inbox
@@ -379,7 +385,7 @@ here"), the contribute checkbox in site/submit.js, the xlsx About sheet in expor
 announced and had only three testers (decided with the user), so there is no "earlier downloads" notice; earlier contributors
 agreed to CC BY 4.0 (`agreed_license=yes` rows before this date).
 TO DO: tell earlier contributors of the change; record Hector's group agreement in notes/; name CC BY-NC-SA in the ANZ permission
-request and in photo permissions; the Hybridizer app (site/mycrosses) users' own data stays theirs.
+request and in photo permissions; the Hybridizer's users' own data stays theirs (site/mycrosses/CLAUDE.md).
 
 - **Quick add live Send: FIXED 2026-11-23** (live Send from `#/quick` returned the thank-you message). Cause was a stale strict `decision`
   dropdown left on Sheet column AE (listing_text) after the column insert; the write failed at the end of the run so Google sent an HTML
@@ -388,14 +394,9 @@ request and in photo permissions; the Hybridizer app (site/mycrosses) users' own
 
 ## Next steps
 1. User review of the prototype; decide look/feel and extra filters.
-2. Local mode: REPLACED by the separate PWA "Saintpaulia Hybridizer" (site/mycrosses/, IndexedDB + in-memory sql.js, per-field sync zip); planning in
-   notes/my-crosses-plan.md; the app is live at /mycrosses/ (data layer, sync file, Home, crosses, seedlings, parent picker, editable spreadsheet, restore from backup;
-   docs/hybridizer-data-model.md). Tests: `node --test site/mycrosses/test/` (114) and `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`
-   (headless Edge; Node is at C:\Program Files\nodejs, not on the shell PATH). Spreadsheet FINISHED 2026-11-24 (range selection, trait editing, deleting rows, toolbar/large screens). Lineage graph + Family view DONE 2026-11-24 (js/app/lineage.js,
-   views/lineage.js, sheet Family mode). Stale-snapshot refresh DONE 2026-11-24 (js/app/snapshots.js; Home
-   offers a database update and renamed parents). Service worker/offline copy/install DONE 2026-11-24 (sw.js, offline.js; regenerate site/mycrosses/precache.json with scripts/make_precache.py when a
-   file is added or removed). The planned Hybridizer list is COMPLETE: Web Share Target, the shared folder (Route A) and the direct link with a QR code (Route B) are DONE 2026-11-24 (views/sync-folder.js,
-   views/sync-link.js, js/sync/transfer.js + pairing.js); 8-digit pairing is DROPPED (it needs a server). Open ideas are listed at the end of each section of notes/my-crosses-plan.md. The official database now ships an `id_redirects` table (old id -> current id) for saved references.
+2. Local mode: REPLACED by the separate PWA "Saintpaulia Hybridizer" (site/mycrosses/, live at /mycrosses/; planned list COMPLETE 2026-11-24).
+   Its instructions, commands, status and open items are in site/mycrosses/CLAUDE.md (plan: notes/my-crosses-plan.md). The official database now ships an
+   `id_redirects` table (old id -> current id) for its saved references.
 3. Deploy to GitHub Pages: DONE (the workflow has two jobs, build and deploy; if a deploy fails, see 'Home page and live deploy' in notes/my-crosses-plan.md); images via jsDelivr.
 
 ## MVL supplements 1964-2002: FROZEN (plan: notes/freeze-plan.md; history: notes/mvl-supplements-plan.md, mvl-supplements-recent-plan.md)

@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import traits_lib
+import hybridizer_contract
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -618,6 +619,8 @@ def main():
         split_database(tmp, out, old_out, now)
         tmp.unlink()
     (out.parent / "queries.sql").write_text(QUERIES_SQL, encoding="utf-8")
+    # what the Saintpaulia Hybridizer (site/mycrosses/) reads from the finished files (docs/official-db-contract.md)
+    problems += hybridizer_contract.check(out, None if args.full else old_out)
 
     print(f"Built {out}  ({out.stat().st_size/1024:.0f} KB)" + ("" if args.full else f" + {old_out.name} ({old_out.stat().st_size/1024:.0f} KB)"))
     print("rows:", counts)
