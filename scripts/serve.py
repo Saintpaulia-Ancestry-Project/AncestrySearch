@@ -7,12 +7,28 @@ Browsers will not load the SQLite file from a page opened as a plain file, so ru
 import argparse
 import functools
 import http.server
+import os
+import socket
 import socketserver
 import threading
 import webbrowser
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent.parent / "site"
+
+
+class Server(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    """One thread per connection (a page loads dozens of modules at once; browsers also keep idle connections open).
+    On Windows SO_REUSEADDR lets a SECOND server bind a port that is already served: connections then land on either one
+    and the browser sees random 'connection refused'. So Windows gets the exclusive option and a clear error instead."""
+    daemon_threads = True
+    request_queue_size = 64
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -35,9 +51,12 @@ def main():
     args = ap.parse_args()
     if not (SITE / "avancestry.sqlite").exists():
         raise SystemExit("site/avancestry.sqlite not found. Build it first: python scripts/build_db.py")
-    socketserver.TCPServer.allow_reuse_address = True
     handler = functools.partial(Handler, directory=str(SITE))
-    with socketserver.TCPServer(("127.0.0.1", args.port), handler) as httpd:
+    try:
+        httpd = Server(("127.0.0.1", args.port), handler)
+    except OSError as e:
+        raise SystemExit(f"Port {args.port} is already in use ({e.strerror or e}). Another serve.py may still be running: stop it, or use --port.")
+    with httpd:
         url = f"http://127.0.0.1:{args.port}/"
         print(f"Serving {SITE} at {url}  (Ctrl+C to stop)")
         if not args.no_browser:

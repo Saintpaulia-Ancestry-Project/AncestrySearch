@@ -97,7 +97,11 @@ export function buildLineage({ focus, crosses, seedlings, official = null, snaps
     else for (const [ref, depth] of wanted) {
       let r = null; try { r = official.lineage(ref, depth); } catch (_) { r = null; }
       if (!r) continue;
-      for (const [id, info] of Object.entries(r.names || {})) addNode("o:" + id, { type: info.kind === "stub" || info.kind === "species" ? info.kind : "official", label: info.name, officialId: id, href: "../#/c/" + encodeURIComponent(id) });
+      for (const [id, info] of Object.entries(r.names || {})) {
+        const kindType = info.kind === "stub" || info.kind === "species" ? info.kind : "official";
+        const node = addNode("o:" + id, { type: kindType, label: info.name, officialId: id, href: "../#/c/" + encodeURIComponent(id) });
+        if (node.type === "official") node.type = kindType;          // a direct parent was added before the database was asked, as plain 'official'
+      }
       for (const e of r.edges) if (e.depth <= depth) { if (nodes.has("o:" + e.child_id) && nodes.has("o:" + e.parent_id)) addEdge("o:" + e.child_id, "o:" + e.parent_id, e.role, e.certainty); }
     }
   }

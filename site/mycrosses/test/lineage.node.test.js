@@ -135,6 +135,7 @@ test("species: an official species parent is a 'species' node (not a cultivar); 
   const c = cross("c9", "GG-26-009", { name: "A species cross", ref: "x-cross" }, null);
   const g = buildLineage({ focus: { type: "cross", id: "c9" }, crosses: [c], seedlings: [], official: OFF2, up: 3, down: 0 });
   const type = (id) => g.nodes.find((n) => n.id === id).type;
+  assert.equal(type("o:x-cross"), "species", "the direct parent too (it is created before the official database is asked)");
   assert.equal(type("o:s-a"), "species");
   assert.equal(type("o:s-b"), "species");
   assert.equal(type("o:old-one"), "stub");
