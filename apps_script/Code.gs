@@ -164,15 +164,15 @@ function doPost(e) {
     var last = sheet.getLastRow();
     var existing = {};   // "sid|entry" -> sheet row number
     if (last > 1) {
-      var sidCol = headers.indexOf('submission_id'), entCol = headers.indexOf('entry_no'), decCol = headers.indexOf('decision');
+      var sidCol = headers.indexOf('submission_id'), entCol = headers.indexOf('entry_no'), decCol = headers.indexOf('decision'); var nameCol = headers.indexOf('name');
       var vals = sheet.getRange(2, 1, last - 1, headers.length).getValues();
       for (var i = 0; i < vals.length; i++) {
-        if (vals[i][sidCol] === v.sid) existing[String(vals[i][entCol])] = { row: i + 2, decided: String(vals[i][decCol]).trim() !== '' };
+        if (vals[i][sidCol] === v.sid) existing[String(vals[i][entCol]) + '|' + String(vals[i][nameCol]).trim().toLowerCase()] = { row: i + 2, decided: String(vals[i][decCol]).trim() !== '' };
       }
     }
     var now = new Date(), added = 0, refreshed = 0, kept = 0;
     v.rows.forEach(function (row) {
-      var hit = existing[row.entry_no];
+      var hit = existing[row.entry_no + '|' + String(row.name).trim().toLowerCase()];   // same entry AND same name: a resend. A different name in the same slot is a new cultivar (never overwrite it)
       if (hit && hit.decided) { kept++; return; }          // the reviewer already worked on it: leave it
       if (hit) {                                           // resend of an undecided row: refresh the form columns
         row.received_at = Utilities.formatDate(now, 'UTC', 'yyyy-MM-dd HH:mm:ss');
