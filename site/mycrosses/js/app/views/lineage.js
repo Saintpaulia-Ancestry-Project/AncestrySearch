@@ -7,7 +7,7 @@ import { buildLineage, outline, familyOf } from "../lineage.js";
 const VIEW_KEY = "hybridizer-lineage-view";
 const ROLE_TEXT = { seed: "Seed parent", pollen: "Pollen parent", unordered: "Parent", sport: "Sport of", from: "Seedling" };
 const DOWN_TEXT = { seed: "Seed parent of", pollen: "Pollen parent of", unordered: "Parent of", sport: "Sport parent of", from: "Seedling" };
-const TYPE_NOTE = { official: "official cultivar", typed: "typed name, not linked", stub: "official, no own record", cross: "this cross", more: "", seedling: "your seedling" };
+const TYPE_NOTE = { official: "official cultivar", typed: "typed name, not linked", stub: "official, no own record", species: "species", cross: "this cross", more: "", seedling: "your seedling" };
 const isNarrow = () => window.matchMedia && window.matchMedia("(max-width: 700px)").matches;
 
 let scriptsReady = null;
@@ -58,6 +58,7 @@ function drawGraph(container, graph, state) {
           shape: "round-rectangle", width: "label", height: "label", padding: "8px", "background-color": panel, "border-width": 1, "border-color": line } },
       { selector: 'node[type="seedling"]', style: { "background-color": bg, "border-width": 2, "border-color": accent } },
       { selector: 'node[type="typed"]', style: { "border-style": "dashed", "font-style": "italic" } },
+      { selector: 'node[type="species"]', style: { shape: "hexagon", padding: "12px" } },
       { selector: 'node[type="stub"]', style: { "font-style": "italic", color: muted } },
       { selector: 'node[type="more"]', style: { "background-opacity": 0, "border-width": 0, color: muted, "font-style": "italic" } },
       { selector: 'node[type="cross"]', style: { shape: "rectangle", "border-width": 2, "border-color": accent, "font-weight": "bold" } },
@@ -89,7 +90,7 @@ export function lineageSection(app, focus) {
   let bar = makeBar();
   const famLink = h("a", { class: "btn secondary", href: "#/sheet?family=" + focus.id, hidden: true }, "Show this seedling's family in the Spreadsheet");
   const root = h("section", { class: "lineage" }, h("h2", {}, "Lineage"), bar, famLink, status, out,
-    h("p", { class: "muted small" }, "Solid line: seed parent. Dashed line: pollen parent. Faded: assumed or unsure. Click a cultivar to open it (official ones open on the main site). Seedlings that are culled or still growing are counted, not drawn."));
+    h("p", { class: "muted small" }, "Solid line: seed parent. Dashed line: pollen parent. Faded: assumed or unsure. A hexagon is a species. Click a cultivar or species to open it (official ones open on the main site). Seedlings that are culled or still growing are counted, not drawn."));
 
   let data = null, drawn = 0;
   async function load() {

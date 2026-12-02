@@ -325,7 +325,7 @@ clone entry s-shumensis-b-burtt. One non-species cultivar still has the people r
 A species x species cross (e.g. S. 5b. cl. magungensis x S. 5i. cl. velutinus) is the only species record that may have parentage; its panel
 is headed "Hybrid of two species" (user: never "natural"; more such crosses will be added) and keeps the lineage tabs. Species page: the intro text
 runs full width beside one hosted species photo (the first by sort order, currently the user's own S. 5a. cl. grandifolius No. 237, credit
-Graham Goode, added with add_images.py) and the groups sit under the title "Streptocarpus section Saintpaulia". (Open item for the Hybridizer's species wording: site/mycrosses/CLAUDE.md.)
+Graham Goode, added with add_images.py) and the groups sit under the title "Streptocarpus section Saintpaulia". (The Hybridizer's species wording was checked 2026-12-02: site/mycrosses/CLAUDE.md.)
 
 ## Contributor submissions (decided with the user; full plan in notes/submission-form-plan.md)
 Custom form `#/submit` (multi-cultivar batches) -> Google Apps Script receiver -> private Google Sheet as review inbox

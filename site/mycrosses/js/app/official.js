@@ -87,6 +87,9 @@ export function thumbUrlOf(snap) {
   return snap.image_base + "thumbs/" + encodeURIComponent(snap.photo);
 }
 
+/** The word shown after a name in the picker for records that are not plain cultivars: 'species', or 'parent only' for a name that exists only as a parent (kind stub). Empty for a cultivar. */
+export const kindLabel = (kind) => (kind === "cultivar" || !kind ? "" : kind === "stub" ? "parent only" : kind);
+
 /** One line to show in a list: "Baby Pink - Rienhardt - Standard - reg. 1234 (1997)". */
 export function describeCultivar(r) {
   const bits = [r.hybridizers || r.hybridizer, r.size_class, r.registration_no ? `reg. ${r.registration_no}${r.registered_year ? " (" + r.registered_year + ")" : ""}` : null].filter(Boolean);

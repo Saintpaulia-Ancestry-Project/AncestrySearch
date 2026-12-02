@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { OfficialDb, searchWords, nameQuery, snapshotOf, describeCultivar, thumbUrlOf, IMAGE_HOST } from "../js/app/official.js";
+import { OfficialDb, searchWords, nameQuery, snapshotOf, describeCultivar, kindLabel, thumbUrlOf, IMAGE_HOST } from "../js/app/official.js";
 
 const site = (p) => fileURLToPath(new URL("../../" + p, import.meta.url));
 const require = createRequire(import.meta.url);
@@ -85,4 +85,12 @@ test("lineage: the ancestors of a real cultivar come with names, depth and roles
   const one = db.lineage(row.child_id, 1);
   assert.ok(one.edges.every((e) => e.depth === 1) && one.edges.length <= r.edges.length);
   assert.equal(db.lineage("no-such-cultivar-xyz", 3), null);
+});
+
+test("the word after a name in the picker: nothing for a cultivar, 'parent only' for a stub (never the internal word), 'species' for a species", () => {
+  assert.equal(kindLabel("cultivar"), "");
+  assert.equal(kindLabel("stub"), "parent only");
+  assert.equal(kindLabel("species"), "species");
+  const kinds = new Set(db._all(db.main, "SELECT DISTINCT kind FROM cultivar_list").map((r) => r.kind));
+  for (const k of kinds) assert.ok(!/stub/.test(kindLabel(k)), `${k} would show the word 'stub'`);
 });

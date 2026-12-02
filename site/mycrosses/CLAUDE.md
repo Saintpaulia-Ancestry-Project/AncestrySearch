@@ -11,7 +11,7 @@ and the licensing decisions in the root CLAUDE.md apply. The Hybridizer's users'
 - Do not edit the Search app's files (`site/app.js` etc.) for Hybridizer work, nor these files for Search work, unless the contract says so.
 
 ## Commands (Node is at C:\Program Files\nodejs, not on the shell PATH)
-- Unit tests: `node --test site/mycrosses/test/` (114). Browser checks (headless Edge, with `python scripts/serve.py --port 8765 --no-browser` running;
+- Unit tests: `node --test site/mycrosses/test/` (123). Browser checks (headless Edge, with `python scripts/serve.py --port 8765 --no-browser` running;
   `offline`, `share` and `sync-routes` start what they need): `node site/mycrosses/tools/<name>-e2e.mjs <screenshot folder>`.
 - When a file is added to or removed from this folder: `python scripts/make_precache.py` (the offline list; a test and the Pages workflow check it).
 - Icons: `scripts/make_hybridizer_icons.py`.
@@ -25,6 +25,8 @@ and the licensing decisions in the root CLAUDE.md apply. The Hybridizer's users'
 Data layer, sync file, Home, crosses, seedlings, parent picker, editable spreadsheet (range selection, trait editing, Family view), lineage graph and
 outline, stale-snapshot refresh (renamed parents via `id_redirects`), service worker/offline copy/install, Web Share Target, shared folder (Route A) and
 direct link with QR code (Route B). 8-digit pairing is DROPPED (needs a server).
-OPEN: the species wording (Hybridizer / Ancestors labels in the parent picker and lineage view) has not been checked against the species rules
-(species have no hybridizer and no ancestry; "Hybrid of two species"; see the root CLAUDE.md 'Species records').
+Species wording CHECKED 2026-12-02 against the root CLAUDE.md 'Species records': the picker never shows a hybridizer for a species; an official species
+parent is a `species` node in the lineage (outline note "(species)", hexagon in the graph, legend line), never "official cultivar"; a parent-only name
+shows "(parent only)" in the picker, not "(stub)" (`kindLabel` in official.js). Unit-tested; NOT yet looked at in a browser (the headless-Edge checks
+`lineage-e2e` / `picker-e2e` failed to start here with ERR_CONNECTION_REFUSED on module loads, also on the unchanged code: cause not found).
 Local commits are held until the user has tested on a phone (see the memory notes).

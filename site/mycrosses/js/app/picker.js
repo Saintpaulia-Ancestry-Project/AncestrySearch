@@ -3,7 +3,7 @@
 // Suggestions: the user's own seedlings, then the official database (loaded on first use, with progress), the names kept offline from
 // earlier picks when the database cannot be reached, and always "use what I typed" and "unknown".
 import { h } from "./dom.js";
-import { searchWords, snapshotOf, describeCultivar, loadOfficial, loadOfficialOld } from "./official.js";
+import { searchWords, snapshotOf, describeCultivar, kindLabel, loadOfficial, loadOfficialOld } from "./official.js";
 import { refKind } from "../core/ids.js";
 
 let uid = 0;
@@ -62,7 +62,7 @@ export function parentPicker(app, { label, hint, nameField, refField, name = "",
     if (words.length) {
       opts.push(...await ownSeedlings(words));
       if (official) {
-        for (const r of official.search(text, { limit: 12 })) opts.push({ kind: "pick", ref: r.id, pickName: r.name, text: r.name + (r.kind !== "cultivar" ? ` (${r.kind})` : ""), sub: describeCultivar(r) + (r.in_old ? " · older name" : "") });
+        for (const r of official.search(text, { limit: 12 })) opts.push({ kind: "pick", ref: r.id, pickName: r.name, text: r.name + (kindLabel(r.kind) ? ` (${kindLabel(r.kind)})` : ""), sub: describeCultivar(r) + (r.in_old ? " · older name" : "") });
         if (!official.hasOld) opts.push({ kind: "action", action: "old", text: loadingOld ? "Loading older names…" : "Also search the older names (1963 list and old supplements; about 11 MB)" });
       } else if (loadErr) {
         const w = words.map((x) => x.toLowerCase());

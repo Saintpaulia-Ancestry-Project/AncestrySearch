@@ -125,3 +125,18 @@ test("family: the seedling, then every seedling of the crosses that used it, the
   const loop = cross("cl", "LOOP", { name: "Me", ref: L(9) }, null), me = seed(L(9), "cl", "1");
   assert.equal(familyOf(L(9), [loop], [me]).size, 1, "a seedling that is its own parent does not loop");
 });
+
+test("species: an official species parent is a 'species' node (not a cultivar); a parent-only name stays a 'stub'", () => {
+  const OFF2 = {
+    names: { "s-a": { name: "S. 5a. subspecies grandifolius", kind: "species" }, "s-b": { name: "S. 5b. cl. magungensis", kind: "species" }, "x-cross": { name: "A species cross", kind: "species" },
+             "old-one": { name: "Old One", kind: "stub" }, "plain": { name: "Plain", kind: "cultivar" } },
+    lineage(id) { return id === "x-cross" ? { id, edges: [{ child_id: "x-cross", parent_id: "s-a", role: "seed", certainty: "known", depth: 1 }, { child_id: "x-cross", parent_id: "s-b", role: "pollen", certainty: "known", depth: 1 }, { child_id: "plain", parent_id: "old-one", role: "seed", certainty: "known", depth: 1 }], names: this.names } : null; },
+  };
+  const c = cross("c9", "GG-26-009", { name: "A species cross", ref: "x-cross" }, null);
+  const g = buildLineage({ focus: { type: "cross", id: "c9" }, crosses: [c], seedlings: [], official: OFF2, up: 3, down: 0 });
+  const type = (id) => g.nodes.find((n) => n.id === id).type;
+  assert.equal(type("o:s-a"), "species");
+  assert.equal(type("o:s-b"), "species");
+  assert.equal(type("o:old-one"), "stub");
+  assert.equal(type("o:plain"), "official");
+});

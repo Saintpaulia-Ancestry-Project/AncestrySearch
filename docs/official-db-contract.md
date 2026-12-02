@@ -13,7 +13,7 @@ The Search app may change anything that is not listed here without touching the 
 | `cultivars` | id, name, kind, description | cultivar lookup, parent names |
 | `cultivar_list` | rid, id, name, kind, size_class, registration_no, registered_year, hybridizers, has_ancestry, has_descendants, photo | the parent picker and its cards |
 | `cultivars_fts` | (FTS4, joined on `docid = cultivar_list.rid`) | parent picker search |
-| `edges` (view) | child_id, parent_id, role, certainty | lineage (the same recursive query as `queries.sql` 2, copied into `js/app/official.js`) |
+| `edges` (view) | child_id, parent_id, role, certainty | lineage (the same recursive query as `queries.sql` 2, copied into `js/app/official.js`; `site/mycrosses/test/lineage-parity.node.test.js` runs both on the real database and fails if they differ) |
 | `id_redirects` | old_id, new_id | a saved reference to a renamed or merged cultivar (one hop) |
 | `meta` | `built_at`, `image_base_url`, `part` | version check, photo URLs |
 
