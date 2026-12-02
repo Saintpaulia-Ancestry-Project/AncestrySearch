@@ -235,9 +235,11 @@ function scanLink(listing) {
 }
 const photoUrl = (f) => IMG_BASE + "photos/" + encodeURIComponent(f);
 const thumbUrl = (f) => IMG_BASE + "thumbs/" + encodeURIComponent(f);
+/** The 72 px thumbnail of a photo file ('' when there is none); used by search cards and the species page. */
+const thumbImg = (file) => file ? `<img class="thumb" src="${esc(thumbUrl(file))}" alt="" loading="lazy" width="72" height="72" onerror="this.remove()">` : "";
 function card(r) {
   const meta = [r.hybridizers, r.size_class, r.color, r.registered_year ? "registered " + r.registered_year : ""].filter(Boolean);
-  const thumb = r.photo ? `<img class="thumb" src="${esc(thumbUrl(r.photo))}" alt="" loading="lazy" width="72" height="72" onerror="this.remove()">` : "";
+  const thumb = thumbImg(r.photo);
   return `<li class="card${thumb ? " has-thumb" : ""}">${thumb}<div class="card-body">
     <a class="title" href="#/c/${encodeURIComponent(r.id)}">${esc(r.name)}</a>
     ${meta.length ? `<div class="meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}</div>` : ""}
@@ -1171,6 +1173,7 @@ function renderSpecies(app) {
   const rows = q(`SELECT c.id, c.name, c.description, c.notes, c.authority,
                          (SELECT count(*) FROM parentage p WHERE p.parent_id = c.id) AS uses,
                          (SELECT count(*) FROM images i WHERE i.cultivar_id = c.id) AS photos,
+                         (SELECT i.file FROM images i WHERE i.cultivar_id = c.id ORDER BY i.sort_order, i.id LIMIT 1) AS photo,
                          (SELECT count(*) FROM external_photos e WHERE e.cultivar_id = c.id) AS ext
                   FROM cultivars c WHERE c.kind = 'species'`);
   const groups = new Map();
@@ -1192,13 +1195,13 @@ function renderSpecies(app) {
     const s = (t || "").replace(/\s+/g, " ").trim();
     return s.length > 190 ? s.slice(0, s.lastIndexOf(" ", 190)) + "…" : s;
   };
-  const item = (r) => `<li class="card"><a class="title" href="#/c/${encodeURIComponent(r.id)}">${esc(r.name)}</a>
+  const item = (r) => `<li class="card${r.photo ? " has-thumb" : ""}">${thumbImg(r.photo)}<div class="card-body"><a class="title" href="#/c/${encodeURIComponent(r.id)}">${esc(r.name)}</a>
       <div class="badges">${/Not in cultivation/.test(r.notes) ? `<span class="badge kind">not in cultivation</span>` : ""}${
         r.photos ? `<span class="badge">photo</span>` : ""}${
         r.ext ? `<span class="badge" title="Links to photos on other sites">${r.ext === 1 ? "photo link" : r.ext + " photo links"}</span>` : ""}${
         desc.get(r.id) ? `<span class="badge" title="${num(r.uses)} direct, ${num(desc.get(r.id))} through all generations">${num(desc.get(r.id))} ${desc.get(r.id) === 1 ? "descendant" : "descendants"}</span>` : ""}</div>
       ${r.authority ? `<div class="meta"><span>Described by ${esc(r.authority)}</span></div>` : ""}
-      ${r.description ? `<div class="meta"><span>${esc(excerpt(r.description))}</span></div>` : ""}</li>`;
+      ${r.description ? `<div class="meta"><span>${esc(excerpt(r.description))}</span></div>` : ""}</div></li>`;
   const label = (g) => g.code === "other" ? "Other" : (g.head[0] ? g.head[0].name.replace(/^S\.\s+/, "") : g.code + ". clones");
   // one hosted photo of a species beside the intro text (the first one, by sort order)
   const pic = q1(`SELECT i.file, i.caption, i.credit, i.width, i.height, c.id AS cid, c.name AS cname

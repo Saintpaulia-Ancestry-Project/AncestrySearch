@@ -20,7 +20,12 @@ async function until(fn, ms = 90000) { const t = Date.now(); while (Date.now() -
   ok("list has no Hybridizer", !/Hybridizer/.test(text()));
   // a species page with progeny
   const ids = [...d().querySelectorAll(".speciesgroup a.title")].map((a) => a.getAttribute("href"));
-  ok("81 species listed", ids.length === 81, ids.length);
+  ok("82 species listed", ids.length === 82, ids.length);
+  // every species card with the "photo" badge shows a thumbnail, and no other card does
+  const cards = [...d().querySelectorAll(".speciesgroup li.card")];
+  const withBadge = cards.filter((c) => [...c.querySelectorAll(".badge")].some((b) => b.textContent === "photo"));
+  ok("photo badge => thumbnail", withBadge.length > 20 && withBadge.every((c) => c.querySelector("img.thumb") && c.classList.contains("has-thumb")), withBadge.length);
+  ok("no photo => no thumbnail", cards.filter((c) => !withBadge.includes(c)).every((c) => !c.querySelector("img.thumb")));
   await go("#/c/s-shumensis", "#h-desc");
   await wait(800);
   let t = text();
