@@ -57,8 +57,22 @@ async function until(fn, ms = 30000) { const t = Date.now(); while (Date.now() -
   ok("photos sent as JPEG data with the listed names", req.photos.length === 3 && req.photos.every((p) => /^\/9j\//.test(p.data)) && r0.photo_files.split("|").every((f) => req.photos.some((p) => p.name === f)), req.photos.map((p) => p.name));
   ok("the ambiguous pick went as its id", req.rows[1].existing_id === sel.value, [req.rows[1].existing_id, sel.value]);
   ok("thank-you shows the counts", d().getElementById("p-msg").textContent.includes("3 photos") && d().getElementById("p-msg").textContent.includes("2 cultivars"), d().getElementById("p-msg").textContent);
-  // many photos: split into several requests with unique sids and unique file names
+  // species file names as a contributor writes them (Jeff Smith's real ones): same words in any order, with or without "S."
   d().getElementById("p-another").click();
+  await wait(200);
+  await choose(["5b. grotei cl. grotei.png", "5b.grotei cl. Mather No. 21.png", "5d. maifiensis.2.png", "5c2. diplotrichus cl. 3083.png", "S. 5b. cl. confusa.png", "5i. three velutinus clones.png", "Zzyzx Nothing.png"]);
+  ok("seven species files listed", items().length === 7, items().length);
+  ok("same words, other order, no S.: matched", status(0).includes("S. 5b. cl. grotei") && !status(0).includes("Mather"), status(0));
+  ok("'5b.grotei cl. Mather No. 21' matched", status(1).includes("Mather No. 21"), status(1));
+  ok("misspelled name (maifiensis.2): suggestion, not a match", status(2).includes("Did you mean") && status(2).includes("mafiensis") && !status(2).includes("✓"), status(2));
+  ok("an extra word (Uppsala 3083): suggested", status(3).includes("Did you mean") && status(3).includes("Uppsala 3083"), status(3));
+  ok("the exact database name still matches", status(4).includes("S. 5b. cl. confusa"), status(4));
+  ok("unknown name has no suggestion", !status(6).includes("Did you mean") && status(6).includes("Not in the database"), status(6));
+  items()[2].querySelector("[data-sug]").click();
+  await wait(200);
+  ok("clicking a suggestion picks it", items()[2].querySelector("[data-status]").textContent.includes("mafiensis") && items()[2].querySelector("[data-status] .ok"), items()[2].querySelector("[data-status]").textContent);
+  // many photos: split into several requests with unique sids and unique file names
+  if (d().getElementById("p-another")) d().getElementById("p-another").click(); else w().photosReset();
   await wait(200);
   const safe2 = q("SELECT name FROM cultivars WHERE name IN (SELECT name FROM cultivars GROUP BY name HAVING count(*) = 1) AND name NOT GLOB '*[^A-Za-z ]*' AND length(name) BETWEEN 5 AND 20 AND name <> '" + safe + "' LIMIT 1 OFFSET 3")[0].name;
   const many = [];

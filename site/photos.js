@@ -30,7 +30,7 @@ function photosAdd(files) {
   for (const file of files) {
     if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(file.name)) continue;
     const m = pkMatchFile(file.name);
-    ph.items.push({ uid: "ph" + (++phUid), file, url: URL.createObjectURL(file), text: m.text, matches: m.matches,
+    ph.items.push({ uid: "ph" + (++phUid), file, url: URL.createObjectURL(file), text: m.text, matches: m.matches, suggest: m.suggest || [],
       id: m.matches.length === 1 ? m.matches[0].id : "", caption: "", credit: "" });
   }
 }
@@ -98,6 +98,9 @@ function phStatus(it) {
     return `${it.matches.length} cultivars have this name. Choose: <select data-pi="${it.uid}" data-pick="1"><option value="">Choose…</option>${
       it.matches.map((m) => `<option value="${esc(m.id)}">${esc(pkLabel(m))}</option>`).join("")}</select>`;
   }
+  if (it.suggest && it.suggest.length) {
+    return `<span class="muted">Not in the database under this name. Did you mean:</span> ${it.suggest.map((m) => `<button type="button" class="secondary small" data-sug="${esc(m.id)}" data-pi="${it.uid}">${esc(m.name)}</button>`).join(" ")}`;
+  }
   return clean(it.text) ? `<span class="muted">Not in the database. Check the spelling, or add the cultivar first with <a href="#/quick">Quick add</a>.</span>` : `<span class="muted">Type the cultivar's name.</span>`;
 }
 
@@ -147,6 +150,7 @@ function wirePhotos(app) {
       if (t.dataset.pf === "text") {
         it.matches = pkLookup(t.value);
         it.id = it.matches.length === 1 ? it.matches[0].id : "";
+        it.suggest = it.matches.length ? [] : pkSuggestSpecies(t.value);
         const dl = $("#dl-pk"); if (dl) dl.innerHTML = pkSuggest(t.value).map((n) => `<option value="${esc(n)}">`).join("");
         const st = document.querySelector(`[data-status="${it.uid}"]`); if (st) st.innerHTML = phStatus(it);
       }
@@ -165,6 +169,15 @@ function wirePhotos(app) {
   });
   form.addEventListener("click", (ev) => {
     const t = ev.target;
+    if (t.dataset.sug) {   // "Did you mean": take the clicked species name
+      const it = ph.items.find((x) => x.uid === t.dataset.pi);
+      if (it) {
+        const hit = it.suggest.find((m) => m.id === t.dataset.sug);
+        it.text = hit.name; it.matches = pkLookup(hit.name); it.id = hit.id; it.suggest = [];
+        renderPhotoItems(); refreshPhotos();
+      }
+      return;
+    }
     if (t.id === "p-send") photosSend();
     else if (t.id === "p-another") photosReset();
     else if (t.dataset.act === "del") {

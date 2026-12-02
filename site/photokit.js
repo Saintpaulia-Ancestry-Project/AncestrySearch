@@ -14,28 +14,71 @@ const PK_PHOTO_BYTES = 4 * 1024 * 1024;      // the receiver refuses a larger ph
 function pkNameCandidates(filename) {
   const base = String(filename || "").replace(/\.[^.\\/]*$/, "").replace(/[_]+/g, " ").replace(/[‘’`´]/g, "'").replace(/\s+/g, " ").trim();
   const out = base ? [base] : [];
-  const m = /^(.*?)[\s-]*[(\[]?\s*\d{1,2}\s*[)\]]?$/.exec(base);
-  if (m && m[1].trim() && m[1].trim() !== base) out.push(m[1].trim());
+  const m = /^(.*\D)[\s.-]*[(\[]?\s*\d{1,2}\s*[)\]]?$/.exec(base);   // "Name 2", "Name-2", "Name (2)", "Name.2"
+  const stem = m ? m[1].replace(/[\s.-]+$/, "") : "";
+  if (stem && stem !== base) out.push(stem);
   return out;
 }
 
 const pkMemo = new Map();
-/** Cultivars whose name equals `name` (case-insensitive, curly quotes = straight). */
+
+/* ---- species: contributors name species files in their own way ("5b. confusa cl. confusa"; the database says
+ * "S. 5b. cl. confusa"). The same words in any order, with or without the "S.", are one exact match; spelling differences
+ * and extra or missing words are only SUGGESTED (a contributor clicks one: nothing is guessed). */
+let pkSpeciesList = null;
+const pkTok = (s) => String(s || "").toLowerCase().replace(/[‘’`´]/g, "'").replace(/(\d[a-z])\.(\d)/g, "$1$2").split(/[^a-z0-9]+/).filter((t, i) => t && !(i === 0 && t === "s"));
+const pkTokSet = (s) => [...new Set(pkTok(s))].sort().join(" ");
+function pkSpecies() {
+  if (!pkSpeciesList) {
+    pkSpeciesList = q("SELECT id, name, kind, registered_date AS d, hybridizer_raw AS hyb FROM cultivars WHERE kind = 'species'")
+      .map((r) => ({ ...r, tokens: [...new Set(pkTok(r.name))], key: pkTokSet(r.name) }));
+  }
+  return pkSpeciesList;
+}
+function pkNear(a, b) {   // spelling variants of one word: at most 1 edit (2 for long words)
+  if (a === b) return true;
+  const max = Math.max(a.length, b.length) >= 8 ? 2 : (a.length >= 5 && b.length >= 5 ? 1 : 0);
+  if (!max || Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+/** Species whose name is most like `name`, for a "Did you mean" list (at most 5; empty when the text has no species-like words). */
+function pkSuggestSpecies(name) {
+  const t = [...new Set(pkTok(name))];
+  if (t.length < 2) return [];
+  const out = [];
+  for (const s of pkSpecies()) {
+    const hit = t.filter((w) => s.tokens.some((x) => pkNear(w, x))).length;
+    const frac = hit / t.length;
+    if (frac >= 0.75) out.push({ ...s, score: frac - (s.tokens.length - hit) * 0.01 });
+  }
+  return out.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, 5);
+}
+
+/** Cultivars whose name equals `name` (case-insensitive, curly quotes = straight); failing that, species with the same words. */
 function pkLookup(name) {
   const n = clean(name).replace(/[‘’]/g, "'");
   if (!n) return [];
   const key = n.toLowerCase();
   if (!pkMemo.has(key)) {
-    pkMemo.set(key, q("SELECT id, name, kind, registered_date AS d, hybridizer_raw AS hyb FROM cultivars WHERE name = :n COLLATE NOCASE LIMIT 8", { n }));
+    let r = q("SELECT id, name, kind, registered_date AS d, hybridizer_raw AS hyb FROM cultivars WHERE name = :n COLLATE NOCASE LIMIT 8", { n });
+    if (!r.length) { const k = pkTokSet(n); if (k) r = pkSpecies().filter((s) => s.key === k).slice(0, 8); }
+    pkMemo.set(key, r);
   }
   return pkMemo.get(key);
 }
 
-/** Match a file name against the whole database: { text, matches[] } (text = the name that was tried). */
+/** Match a file name against the whole database: { text, matches[], suggest[] } (text = the name that was tried). */
 function pkMatchFile(filename) {
   const cands = pkNameCandidates(filename);
-  for (const c of cands) { const m = pkLookup(c); if (m.length) return { text: c, matches: m }; }
-  return { text: cands[cands.length - 1] || "", matches: [] };
+  for (const c of cands) { const m = pkLookup(c); if (m.length) return { text: c, matches: m, suggest: [] }; }
+  const text = cands[cands.length - 1] || "";
+  return { text, matches: [], suggest: pkSuggestSpecies(text) };
 }
 
 /** A short label that tells same-named cultivars apart. */
