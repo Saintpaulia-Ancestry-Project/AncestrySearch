@@ -144,6 +144,10 @@ details summary { cursor: pointer; color: var(--link); margin-top: 6px; }
 /* photos */
 .card.has-thumb { grid-template-columns: 72px 1fr; gap: 0 14px; align-items: start; }
 .card .card-body { display: grid; gap: 4px; min-width: 0; }
+/* species page: the thumbnail sits in the upper right of the card */
+.speciesgroup .card.has-thumb { grid-template-columns: 1fr 72px; }
+.speciesgroup .card.has-thumb .thumb { grid-column: 2; grid-row: 1; }
+.speciesgroup .card.has-thumb .card-body { grid-column: 1; grid-row: 1; }
 .thumb { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: var(--accent-soft); }
 .gallery { margin-top: 16px; }
 .gallery-main { margin: 0; }
