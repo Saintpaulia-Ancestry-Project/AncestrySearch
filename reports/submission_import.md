@@ -1,35 +1,22 @@
 # Submission import
 
-- files applied: 4
-- new cultivars: 0; stubs filled in: 0; existing records updated: 3
+- files applied: 5
+- new cultivars: 0; stubs filled in: 0; existing records updated: 0
 - parent stubs created: 0; new people: 0
-- already applied (skipped): 85; HELD: 0; conflicts/ignored values: 6
-- photos to import: 10 (add_images.py; see --photos-dir)
-
-## Conflicts and ignored values (existing data kept)
-
-- Genetic Snowflake [genetic-snowflake] bloom_description: kept 'Semidouble-double white pansy.', submission has 'Semidouble white pansy.' (Genetic Snowflake (submission s-20261202-gyvj, entry 1))
-- Genetic Snowflake [genetic-snowflake] foliage_description: kept 'Mosaic variegated green, pink and beige, plain.', submission has 'Mosaic medium green pink and beige, plain.' (Genetic Snowflake (submission s-20261202-gyvj, entry 1))
-- Genetic Snowflake [genetic-snowflake] description: kept 'Semidouble-double white pansy. Mosaic variegated green, pink and beige, plain. Standard', submission has 'Semidouble white pansy. Mosaic medium green pink and beige, plain. Standard' (Genetic Snowflake (submission s-20261202-gyvj, entry 1))
-- Tomorrow's Pink Ice [tomorrow-s-pink-ice] bloom_description: kept 'Semidouble light pink ruffled star/raspberry band, white edge.', submission has 'Semidouble light pink pansy/red raspberry edge, variable white edge.' (Tomorrow's Pink Ice (submission s-20261202-gyvj, entry 2))
-- Tomorrow's Pink Ice [tomorrow-s-pink-ice] foliage_description: kept 'Medium green, plain, quilted.', submission has 'Medium green, plain quilted.' (Tomorrow's Pink Ice (submission s-20261202-gyvj, entry 2))
-- Tomorrow's Pink Ice [tomorrow-s-pink-ice] description: kept 'Semidouble light pink ruffled star/raspberry band, white edge. Medium green, plain, quilted. Standard', submission has 'Semidouble light pink pansy/red raspberry edge, variable white edge. Medium green, plain quilted. Standard' (Tomorrow's Pink Ice (submission s-20261202-gyvj, entry 2))
-
-## Existing records updated
-
-- Yesterday's Evidence (yesterday-s-evidence)
-- Yesterday's Eye Spy (yesterday-s-eye-spy)
-- Yesterday's Cherry Cola (yesterday-s-cherry-cola)
+- already applied (skipped): 93; HELD: 0; conflicts/ignored values: 0
+- photos to import: 12 (add_images.py; see --photos-dir)
 
 ## Photos
 
-- gyvjc1-1-1-Genetic Snowflake - Jeff_s hybrid.jpg -> Genetic Snowflake (genetic-snowflake), credit: Jeff Smith
-- gyvjc1-1-1-Tomorrow_s Pink Ice.jpg -> Tomorrow's Pink Ice (tomorrow-s-pink-ice), credit: Jeff Smith
-- gyvjc1-1-1-Yesterday_s Evidence.jpg -> Yesterday's Evidence (yesterday-s-evidence), credit: Jeff Smith
-- gyvjc1-1-2-Yesterday_s Evidence_flowers.jpg -> Yesterday's Evidence (yesterday-s-evidence), credit: Jeff Smith
-- gyvjc1-1-1-Yesterday_s Eye Spy_flower.jpg -> Yesterday's Eye Spy (yesterday-s-eye-spy), credit: Jeff Smith
-- gyvjc1-1-2-Yesterday_s Eye Spy_plant.jpg -> Yesterday's Eye Spy (yesterday-s-eye-spy), credit: Jeff Smith
-- gyvjc1-1-1-Yesterday_s Valentine.jpg -> Yesterday's Valentine (yesterday-s-valentine), credit: Jeff Smith
-- gyvjc1-1-1-Yesterdays Child.jpg -> Yesterday's Child (yesterday-s-child), credit: Jeff Smith
-- gyvjc1-1-1-Yesterday_s Cherry Cola.jpg -> Yesterday's Cherry Cola (yesterday-s-cherry-cola), credit: Jeff Smith
-- gyvjc1-1-1-Tomorrow_s Indigo.jpg -> Tomorrow's Indigo (tomorrow-s-indigo), credit: Jeff Smith
+- pds8c1-1-1-S 5b_ grotei cl_ difficilis Mather No_ 2.jpg -> S. 5b. cl. difficilis Mather No. 2 (s-5b-cl-difficilis-mather-no-2), credit: Jeff Smith
+- pds8c1-2-1-S_ 3 shumensis cl_ Mather EE.jpg -> S. 3. cl. shumensis Mather EE (s-3-cl-shumensis-mather-ee), credit: Jeff Smith
+- pds8c1-3-1-S_ 3 shumensis.jpg -> S. 3. shumensis (s-shumensis), credit: Jeff Smith
+- pds8c1-4-1-S_ 5a_ cl_ grandifolia No_ 299.jpg -> S. 5a. cl. grandifolius No. 299 (s-grandifolia-299), credit: Jeff Smith
+- pds8c1-5-1-S_ 5b_ grotei cl_ difficilis Uppsala 3396.jpg -> S. 5b. cl. difficilis Uppsala 3396 (s-5b-cl-difficilis-uppsala-3396), credit: Jeff Smith
+- pds8c1-6-1-S_ 5b_ grotei Mather No_ 7.jpg -> S. 5b. cl. grotei Mather No. 7 (s-5b-cl-grotei-mather-no-7), credit: Jeff Smith
+- pds8c1-7-1-S_ 5c1_ cl_ tongwensis Uppsala 3397.jpg -> S. 5c1. cl. tongwensis Uppsala 3397 (s-5c1-cl-tongwensis-uppsala-3397), credit: Jeff Smith
+- pds8c1-8-1-S_ 5c2_ cl_ diplotrichus Uppsala 3085.jpg -> S. 5c2. cl. diplotrichus Uppsala 3085 (s-5c2-cl-diplotrichus-uppsala-3085), credit: Jeff Smith
+- pds8c1-9-1-S_ 5g pendulus cl_ Uppsala 3090.jpg -> S. 5g. cl. pendulus Uppsala 3090 (s-5g-cl-pendulus-uppsala-3090), credit: Jeff Smith
+- pds8c1-10-1-S_ 5g_ pendulus cl_ Kizarae.jpg -> S. 5g. cl. pendulus var. kizarae (s-pendula-var-kizarae), credit: Jeff Smith
+- pds8c1-11-1-S_ 5h_ rupicolus Mather No_ 5.jpg -> S. 5h. cl. rupicolus Mather No. 5 (s-5h-cl-rupicolus-mather-no-5), credit: Jeff Smith
+- pds8c1-12-1-S_ 7_ nutidus.jpg -> S. 7. nitidus (s-nitida-1963-2), credit: Jeff Smith
